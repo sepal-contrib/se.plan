@@ -29,3 +29,10 @@ def test_one_weight_above_zero_is_enough():
     seplan = _seplan(lambda n: [0] * (n - 1) + [1])
 
     assert isinstance(seplan.get_benefit_index(), ee.Image)
+
+
+def test_no_benefit_stops_the_index():
+    seplan = _seplan(lambda n: [])
+
+    with pytest.raises(ValueError, match=cm.map.error.no_weight):
+        seplan.get_benefit_index()

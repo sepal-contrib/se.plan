@@ -75,7 +75,7 @@ def get_table_table_body(
                             tag="td",
                             class_="text-right",
                             children=[cell_content],
-                            style_="width: 13.33%",
+                            style_=f"width: {80 / len(suitability_levels):.2f}%",
                         )
                     )
                 row = v.Html(tag="tr", children=tds)

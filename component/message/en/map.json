@@ -73,7 +73,7 @@
         },
         "error" : {
             "no_aoi" : "There is not an area of interest defined (AOI). Please, select one before continuing.",
-            "no_weight" : "All benefit weights are 0. Give at least one benefit a weight above 0."
+            "no_weight" : "No benefit has a weight above 0. Add a benefit, or give at least one benefit a weight above 0."
         }
     },
     "custom_geom" : {
