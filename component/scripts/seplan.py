@@ -205,21 +205,30 @@ def _percentile(
     """Return a normalized version of the layer image.
 
     The percentiles come from the AOI cells inside ``region_mask`` (all AOI
-    cells if None), on a grid of ``scale`` meters: the method's grid cell is
-    30 arc-seconds (~1 km).
+    cells if None or if the mask keeps no AOI cell), on a grid of ``scale``
+    meters: the method's grid cell is 30 arc-seconds (~1 km).
     """
     ee_image = ee_image.select(0)
     clipped = ee_image.rename("img").clip(aoi)
+
+    def get_percents(image: ee.Image) -> ee.Dictionary:
+        return image.reduceRegion(
+            reducer=ee.Reducer.percentile(percentiles=percentile),
+            geometry=_aoi_bbox(aoi),
+            scale=scale,
+            maxPixels=1e13,
+        )
+
+    low_key, high_key = (f"img_p{p}" for p in percentile)
+    percents = get_percents(clipped)
     if region_mask is not None:
-        clipped = clipped.updateMask(region_mask)
-    percents = clipped.reduceRegion(
-        reducer=ee.Reducer.percentile(percentiles=percentile),
-        geometry=_aoi_bbox(aoi),
-        scale=scale,
-        maxPixels=1e13,
-    )
-    low = ee.Number(percents.get(f"img_p{percentile[0]}"))
-    high = ee.Number(percents.get(f"img_p{percentile[1]}")).add(0.1e-13)
+        in_region = get_percents(clipped.updateMask(region_mask))
+        percents = ee.Dictionary(
+            ee.Algorithms.If(in_region.get(low_key), in_region, percents)
+        )
+
+    low = ee.Number(percents.get(low_key))
+    high = ee.Number(percents.get(high_key)).add(0.1e-13)
 
     return ee_image.unitScale(low, high).clamp(0, 1).float()
 

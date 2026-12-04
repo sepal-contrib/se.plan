@@ -55,3 +55,12 @@ def test_benefit_cost_stretch_spans_restoration_sites(full_recipe):
 
     assert abs(pct["v_p3"]) < 0.01
     assert abs(pct["v_p97"] - 1) < 0.01
+
+
+def test_percentile_without_sites_uses_the_whole_aoi():
+    aoi = ee.FeatureCollection(ee.Geometry.Rectangle([0, 0, 1, 1]))
+    no_sites = LONGITUDE.lt(-5).selfMask()
+
+    stretched = _percentile(LONGITUDE, aoi, region_mask=no_sites)
+
+    assert abs(_value_at(stretched, 0.5, 0.5) - 0.5) < 0.05
