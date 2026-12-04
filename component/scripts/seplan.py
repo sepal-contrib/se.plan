@@ -104,6 +104,15 @@ class Seplan:
         ]
         return reduce_constraints([[m, ""] for m in masks]) if masks else None
 
+    def get_no_data_layers(self) -> List[Tuple[ee.Image, str, str]]:
+        """Return (raw image, layer id, name) of every benefit, cost and optional constraint."""
+        layers = []
+        for model in (self.benefit_model, self.cost_model, self.constraint_model):
+            for asset, layer_id, name in zip(model.assets, model.ids, model.names):
+                if layer_id not in cp.mandatory_layers["constraint"]:
+                    layers.append((ee.Image(asset), layer_id, name))
+        return layers
+
     def get_benefits_list(self) -> List[Tuple[ee.Image, str]]:
         """Returns a list of named ee_image benefits from user input."""
         return [

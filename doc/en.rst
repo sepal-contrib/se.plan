@@ -107,7 +107,7 @@ Constraint
 Customization
 ^^^^^^^^^^^^^
 
-Constraints, costs and indicators are based on layers provided within the tools. These layers may not cover the AOI selected by the user, or may provide less accurate/up-to-date data than national datasets available. To allow users to improve the quality of the analysis, **se.plan** provides the possiblity of replacing these datasets by any layer available with GEE.
+Constraints, costs and indicators are based on layers provided within the tools. These layers may not cover the AOI selected by the user, or may provide less accurate/up-to-date data than national datasets available. To allow users to improve the quality of the analysis, **se.plan** provides the possiblity of replacing these datasets by any layer available with GEE. Where a constraint layer has no data, including the part of the AOI that the layer does not cover, the tool reads the value 0 and applies the constraint to it. Where a benefit or cost layer has no data, the site cannot be scored; the dashboard reports these sites as **No data**.
 
 (See the :ref:`seplan-usage` section for more information on the customization process.)
 

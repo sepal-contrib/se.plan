@@ -1,11 +1,12 @@
-from typing import List, Literal, Tuple
+from typing import List, Literal
+
 import ipyvuetify as v
+
 from component.frontend.icons import icon
-from component.parameter.gui_params import SUITABILITY_LEVELS
-from component.parameter.vis_params import SUITABILITY_COLORS
-from component.types import SummaryStatsDict, RecipeStatsDict
-from component.widget.buttons import IconBtn
 from component.message import cm
+from component.parameter.gui_params import SUITABILITY_LEVELS
+from component.types import RecipeStatsDict
+from component.widget.buttons import IconBtn
 
 DISPLAY_TYPES: list = ["absolute", "percentage", "both"]
 
@@ -138,3 +139,43 @@ def get_summary_table(
     btn_switch.on_event("click", toggle_display_type)
 
     return table
+
+
+def get_no_data_lines(
+    recipe_stats_list: List[RecipeStatsDict], min_percent: float = 0.05
+) -> List[str]:
+    """One line per area listing the layers without data, largest share first."""
+    lines = []
+    multiple = len(recipe_stats_list) > 1
+    for recipe_stats in recipe_stats_list:
+        for recipe_name, areas in recipe_stats.items():
+            for area_name, area_data in areas.items():
+                layers = sorted(
+                    (
+                        (content["percent"], content["name"])
+                        for content in (area_data.get("no_data") or {}).values()
+                        if content["percent"] >= min_percent
+                    ),
+                    reverse=True,
+                )
+                if not layers:
+                    continue
+                label = f"{recipe_name} / {area_name}" if multiple else area_name
+                text = ", ".join(f"{name} {pct:.1f}%" for pct, name in layers)
+                lines.append(f"{label}: {text}")
+    return lines
+
+
+def get_no_data_note(recipe_stats_list: List[RecipeStatsDict]) -> List[v.Html]:
+    """Small text block under the summary table; empty when every layer has data."""
+    lines = get_no_data_lines(recipe_stats_list)
+    if not lines:
+        return []
+    return [
+        v.Html(
+            tag="div",
+            class_="text-caption mt-2",
+            children=[v.Html(tag="div", children=[cm.dashboard.region.no_data])]
+            + [v.Html(tag="div", children=[line]) for line in lines],
+        )
+    ]
