@@ -823,7 +823,7 @@ In its current form, **se.plan** includes numerical estimates of four categories
 
 Denote these benefits, respectively, by :math:`B_1`, :math:`B_2`, :math:`B_3`, and :math:`B_4`. The data on which the benefit estimates are based have different units. To enable the benefit estimates to be compared with each other, **se.plan** converts them to the same relative scale, which ranges from 1 (low) to 5 (high). The tool includes two indicators each for :math:`B_1` and :math:`B_3`, and a single indicator for :math:`B_2` and :math:`B_4`. We return to this difference in number of indicators below.
 
-**se.plan** users rate the relative importance of each benefit on a scale of 1 (low) to 5 (high). The tool treats these ratings as weights and calculates a restoration value index for each site by the weighted-average formula:
+**se.plan** users rate the relative importance of each benefit on a scale of 0 (no importance) to 4 (very important). In the questionnaire, the user rates each indicator; the rating of a benefit is the average of the ratings of its indicators. The tool treats these ratings as weights and calculates a restoration value index for each site by the weighted-average formula:
 
 .. math::
 

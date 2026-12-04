@@ -1,9 +1,11 @@
-import ipyvuetify as v
-from ipywidgets import Output, HTMLMath
 from collections import defaultdict
+
+import ipyvuetify as v
+from ipywidgets import HTMLMath, Output
+
 from component.frontend.icons import icon
-from component.model.benefit_model import BenefitModel
 from component.frontend.remath import remath
+from component.model.benefit_model import BenefitModel
 from component.widget.buttons import IconBtn
 
 
@@ -41,8 +43,7 @@ class ExpressionDialog(v.Dialog):
         Wt_Bt = (
             r"$$Wt = \frac{\sum_{i=1}^m w_i}{m}; Bt = \frac{\sum_{i=1}^m b_i}{m};$$ "
         )
-        WtBt = r"$$ W_t \times B_t = \left( \frac{\sum_{i=1}^m w_i}{m} \right) \times \left( \frac{\sum_{i=1}^m b_i}{m} \right) = \frac{\sum_{i=1}^m w_i * b_j}{m^2} $$"
-        # WtBt = r"$$ W_t \times B_t = \left( \frac{\sum_{i=1}^m w_i}{m} \right) \times \left( \frac{\sum_{i=1}^m b_i}{m} \right) = \frac{\sum_{i=1}^m w_i \sum_{j=1}^m b_j}{m^2} $$"
+        WtBt = r"$$ W_t \times B_t = \left( \frac{\sum_{i=1}^m w_i}{m} \right) \times \left( \frac{\sum_{i=1}^m b_i}{m} \right) = \frac{\sum_{i=1}^m w_i \sum_{j=1}^m b_j}{m^2} $$"
 
         # display()
 
@@ -118,7 +119,7 @@ class Expression(HTMLMath, ExpressionTemplate):
         super().__init__(content=content)
 
     def update(self, content):
-        """Update the content of the expression replacing the previous"""
+        """Update the content of the expression replacing the previous."""
         self.value = content
 
 
@@ -128,7 +129,7 @@ class ExpressionOutput(Output, ExpressionTemplate):
         super().__init__(content=content)
 
     def update(self, content):
-        """Update the content of the expression replacing the previous"""
+        """Update the content of the expression replacing the previous."""
         self.outputs = (
             {
                 "output_type": "display_data",
