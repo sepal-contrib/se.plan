@@ -124,12 +124,8 @@ def parse_layer_data(
 
     # We know the layer_id is unique among all the themes
     for aoi_name, aoi_data in summary_results.items():
-        for theme, layers in aoi_data.items():
-
-            if theme in ["suitability", "color"]:
-                continue
-
-            for layer_dict in layers:
+        for theme in data_type:
+            for layer_dict in aoi_data.get(theme) or []:
                 if layer_dict.get(layer_id):
                     layer_data = layer_dict[layer_id]
                     data_values = layer_data["values"]
