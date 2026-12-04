@@ -1,0 +1,30 @@
+"""Benefit quintile classes: 0 is the lowest benefit, only no-data stays empty."""
+
+import ee
+
+from component.scripts.seplan import quintiles
+
+AOI = ee.FeatureCollection(ee.Geometry.Rectangle([0, 0, 10, 1]))
+# values 0..9, one per degree of longitude
+STEPS = ee.Image.pixelLonLat().select("longitude").floor()
+
+
+def _value_at(image: ee.Image, lon: float, lat: float = 0.5):
+    return (
+        image.rename("v")
+        .reduceRegion(ee.Reducer.first(), ee.Geometry.Point(lon, lat), 100)
+        .getInfo()["v"]
+    )
+
+
+def test_zero_benefit_gets_lowest_class():
+    classes = quintiles(STEPS, AOI)
+
+    assert _value_at(classes, 0.5) == 1
+
+
+def test_no_data_benefit_stays_empty():
+    classes = quintiles(STEPS.updateMask(STEPS.lt(9)), AOI)
+
+    assert _value_at(classes, 9.5) is None
+    assert _value_at(classes, 8.5) == 5

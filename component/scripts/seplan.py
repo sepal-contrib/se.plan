@@ -291,11 +291,13 @@ def quintiles(
     highmed = ee.Number(quintiles_dict.get(quintiles_names.get(2)))
     high = ee.Number(quintiles_dict.get(quintiles_names.get(3)))
 
+    # A value of 0 is a real lowest benefit (e.g. no carbon to gain), so only
+    # cells without data stay empty.
     return (
         ee.Image(0)
-        .where(ee_image.gt(0).And(ee_image.lte(low)), 1)
+        .where(ee_image.lte(low), 1)
         .where(ee_image.gt(low).And(ee_image.lte(lowmed)), 2)
         .where(ee_image.gt(lowmed).And(ee_image.lte(highmed)), 3)
         .where(ee_image.gt(highmed).And(ee_image.lte(high)), 4)
         .where(ee_image.gt(high), 5)
-    ).selfMask()
+    ).updateMask(ee_image.mask())
