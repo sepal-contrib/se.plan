@@ -223,9 +223,9 @@ def _percentile(
     percents = get_percents(clipped)
     if region_mask is not None:
         in_region = get_percents(clipped.updateMask(region_mask))
-        percents = ee.Dictionary(
-            ee.Algorithms.If(in_region.get(low_key), in_region, percents)
-        )
+        # IsEqual, not the value itself: If() reads a percentile of 0 as false
+        no_cells = ee.Algorithms.IsEqual(in_region.get(low_key), None)
+        percents = ee.Dictionary(ee.Algorithms.If(no_cells, percents, in_region))
 
     low = ee.Number(percents.get(low_key))
     high = ee.Number(percents.get(high_key)).add(0.1e-13)
@@ -324,4 +324,4 @@ def quintiles(
         .where(ee_image.gt(lowmed).And(ee_image.lte(highmed)), 3)
         .where(ee_image.gt(highmed).And(ee_image.lte(high)), 4)
         .where(ee_image.gt(high), 5)
-    ).updateMask(ee_image.mask())
+    ).updateMask(ee_image.mask().gt(0))

@@ -64,3 +64,12 @@ def test_percentile_without_sites_uses_the_whole_aoi():
     stretched = _percentile(LONGITUDE, aoi, region_mask=no_sites)
 
     assert abs(_value_at(stretched, 0.5, 0.5) - 0.5) < 0.05
+
+
+def test_percentile_region_with_low_end_zero_keeps_its_own_scale():
+    aoi = ee.FeatureCollection(ee.Geometry.Rectangle([0, 0, 10, 1]))
+    steps = LONGITUDE.floor()  # 0..9; the west half holds 0..4, so p3 = 0
+
+    stretched = _percentile(steps, aoi, region_mask=LONGITUDE.lt(5))
+
+    assert abs(_value_at(stretched, 2.5, 0.5) - 0.5) < 0.05

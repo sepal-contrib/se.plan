@@ -30,6 +30,13 @@ def test_no_data_benefit_stays_empty():
     assert _value_at(classes, 8.5) == 5
 
 
+def test_partly_masked_benefit_cell_is_fully_scored():
+    # edge cells of a resampled layer have a mask between 0 and 1
+    classes = quintiles(STEPS.updateMask(0.5), AOI)
+
+    assert _value_at(classes.mask(), 4.5) == 1
+
+
 def test_exported_benefit_scores_zero_like_the_index():
     from types import SimpleNamespace
 
