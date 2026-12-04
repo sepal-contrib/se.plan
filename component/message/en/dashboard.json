@@ -15,6 +15,7 @@
         "region": {
             "title": "Forest restoration suitability",
             "detail": "Details",
+            "no_data": "Layers without data, as a share of the potential restoration sites. A site without benefit or cost data cannot be scored and is counted as No data. Where a constraint layer has no data, the tool reads the value 0.",
             "table" : {
                 "header" : {
                     "area_name": "Area name"

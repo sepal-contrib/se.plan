@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from typing import Dict
+from typing import Dict, List, Optional, Tuple
 
 import ee
 from sepal_ui.scripts.gee_interface import GEEInterface
@@ -114,6 +114,8 @@ async def _get_summary_statistics_sequential(
 
     # Get the restoration suitability index
     wlc_out = seplan_model.get_constraint_index()
+    sites = seplan_model.get_restoration_sites()
+    no_data_layers = seplan_model.get_no_data_layers()
 
     # Log computation details for debugging
     logger.info(
@@ -153,6 +155,9 @@ async def _get_summary_statistics_sequential(
                     get_image_percent_cover_pixelarea(image, data["ee_feature"], name)
                     for image, name in constraint_list
                 ],
+                "no_data": get_layers_no_data(
+                    no_data_layers, data["ee_feature"], sites
+                ),
                 "color": data["color"],
             }
         )
@@ -213,6 +218,8 @@ async def _get_summary_statistics_batched(
 
     # Get the restoration suitability index
     wlc_out = seplan_model.get_constraint_index()
+    sites = seplan_model.get_restoration_sites()
+    no_data_layers = seplan_model.get_no_data_layers()
 
     logger.info(
         f"[BATCHED MODE] Computing statistics for {len(ee_features)} AOI(s) with "
@@ -349,6 +356,10 @@ async def _get_summary_statistics_batched(
                     f"[BATCHED] Completed constraint batch {i//batch_size + 1} ({len(batch)} items)"
                 )
 
+        aoi_result["no_data"] = await gee_interface.get_info_async(
+            get_layers_no_data(no_data_layers, data["ee_feature"], sites)
+        )
+
         result[recipe_name][aoi_name] = aoi_result
         logger.debug(f"[BATCHED] Completed AOI: {aoi_name}")
 
@@ -358,20 +369,65 @@ async def _get_summary_statistics_batched(
     return result
 
 
+def get_layers_no_data(
+    layers: List[Tuple[ee.Image, str, str]],
+    aoi,
+    sites: Optional[ee.Image],
+) -> ee.Dictionary:
+    """Percent of the potential restoration sites of the AOI where each layer has no data.
+
+    Cells outside a layer's footprint count as no data.
+    """
+    if not layers:
+        return ee.Dictionary({})
+
+    flags = ee.Image.cat(
+        [
+            image.select(0).mask().eq(0).unmask(1, False).rename(f"b{i}")
+            for i, (image, _, _) in enumerate(layers)
+        ]
+    )
+    if sites is not None:
+        flags = flags.updateMask(sites)
+
+    means = _reduce_region_aoi(
+        flags,
+        aoi,
+        reducer=ee.Reducer.mean(),
+        scale=STATS_SCALE_M,
+        maxPixels=1e12,
+    )
+
+    return ee.Dictionary(
+        {
+            layer_id: {
+                "name": name,
+                # null when the AOI has no restoration site
+                "percent": ee.Number(
+                    ee.Algorithms.If(means.get(f"b{i}"), means.get(f"b{i}"), 0)
+                ).multiply(100),
+            }
+            for i, (_, layer_id, name) in enumerate(layers)
+        }
+    )
+
+
 def get_image_stats(image, mask, geom):
     """Computes the summary areas of suitability image based on region and masked land in HA.
 
+    Unscored cells are class 6 ("Unsuitable land") where the constraints
+    remove them, and class 7 ("No data") where the constraints keep them but a
+    benefit or cost layer has no data.
+
     Args:
         image (eeimage): restoration suitability values 1 to 5
-        mask (eeimage): mask of unsuitable land
+        mask (eeimage): land kept by the constraints (masked elsewhere)
         geom (eegeomerty): an earth engine geometry
-        scale (int, optional): scale to reduce area by. Defaults to 100.
 
     Returns:
         eedictionary : a dictionary of suitability with the name of the region of intrest, list of values for each category, and total area.
     """
-    # set masked areas as 6
-    image = image.unmask(6)
+    image = image.unmask(ee.Image(6).where(mask.unmask(0).gt(0), 7))
 
     image = image.rename("image").round()
 

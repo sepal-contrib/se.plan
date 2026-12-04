@@ -1,3 +1,4 @@
+import logging
 from typing import Optional, Union
 
 from sepal_ui import sepalwidgets as sw
@@ -5,6 +6,7 @@ from sepal_ui.scripts import decorator as sd
 from sepal_ui.scripts.gee_interface import GEEInterface
 
 import component.parameter as cp
+from component.message import cm
 from component.model import BenefitModel, ConstraintModel, CostModel
 from component.model.aoi_model import SeplanAoi
 from component.widget import custom_widgets as cw
@@ -18,11 +20,6 @@ from .constraint_row import ConstraintRow
 from .cost_dialog import CostDialog
 from .cost_row import CostRow
 from .preview_map_dialog import PreviewMapDialog
-import logging
-
-logger = logging.getLogger("SEPLAN")
-
-import logging
 
 logger = logging.getLogger("SEPLAN")
 
@@ -110,7 +107,23 @@ class Table(sw.Layout):
             ],
         )
 
-        self.children = [self.dialog, self.preview_map, self.toolbar, self.table]
+        note = []
+        if self.type_ == "benefit":
+            note = [
+                sw.Html(
+                    tag="div",
+                    class_="text-caption mt-2",
+                    children=[cm.benefit.table.weight_note],
+                )
+            ]
+
+        self.children = [
+            self.dialog,
+            self.preview_map,
+            self.toolbar,
+            *note,
+            self.table,
+        ]
 
         # set rows everytime the feature collection is updated on aoitile
         self.model.observe(lambda *x: self.set_rows(_v="obs"), "updated")

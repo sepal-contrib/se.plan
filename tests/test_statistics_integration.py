@@ -4,21 +4,22 @@ Run with: .nox/test/bin/pytest tests/test_statistics_integration.py -v
 Requires Earth Engine credentials.
 """
 
-import pytest
-import ee
 import logging
 from unittest.mock import Mock
 
-from component.scripts.statistics import (
-    get_summary_statistics_async,
-    _get_summary_statistics_sequential,
-    _get_summary_statistics_batched,
-    get_image_stats,
-    get_image_mean,
-    get_image_sum,
-    get_image_percent_cover_pixelarea,
-)
+import ee
+import pytest
 from sepal_ui.scripts.gee_interface import GEEInterface
+
+from component.scripts.statistics import (
+    _get_summary_statistics_batched,
+    _get_summary_statistics_sequential,
+    get_image_mean,
+    get_image_percent_cover_pixelarea,
+    get_image_stats,
+    get_image_sum,
+    get_summary_statistics_async,
+)
 
 logger = logging.getLogger("TEST")
 
@@ -89,6 +90,10 @@ def mock_recipe(simple_test_image, test_feature_collection):
     seplan.get_constraint_index.return_value = (
         simple_test_image.divide(500).floor().clamp(1, 5)
     )
+    seplan.get_restoration_sites.return_value = None
+    seplan.get_no_data_layers.return_value = [
+        (scaled_image, "benefit_1", "Elevation Benefit 1")
+    ]
 
     return recipe
 

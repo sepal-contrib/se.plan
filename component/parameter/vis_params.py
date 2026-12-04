@@ -17,6 +17,7 @@ SUITABILITY_COLORS = {
     suit_code: suit_color
     for suit_code, suit_color in enumerate(gradient_palette + no_data_color, 1)
 }
+SUITABILITY_COLORS[7] = "#9e9e9e"  # kept by the constraints but not scored
 
 # matplotlib viz_param but in GEE
 # https://code.earthengine.google.com/?scriptPath=users%2Fgena%2Fpackages%3palettes

@@ -1,15 +1,9 @@
+import logging
 from typing import List, Tuple
-from component.types import (
-    BenefitChartsData,
-    ConstraintChartsData,
-    CostChartData,
-    RecipeStatsDict,
-)
 
 import ipyvuetify as v
 from sepal_ui import sepalwidgets as sw
 
-from component import widget as cw
 from component.message import cm
 from component.model.recipe import Recipe
 from component.parameter.vis_params import PLOT_COLORS
@@ -19,9 +13,14 @@ from component.scripts.plots import (
     parse_layer_data,
 )
 from component.scripts.seplan import Seplan
-from component.widget.suitability_table import get_summary_table
+from component.types import (
+    BenefitChartsData,
+    ConstraintChartsData,
+    CostChartData,
+    RecipeStatsDict,
+)
 from component.widget.dashboard_layer_panels import LayerFull, LayerPercentage
-import logging
+from component.widget.suitability_table import get_no_data_note, get_summary_table
 
 logger = logging.getLogger("SEPLAN")
 
@@ -42,11 +41,10 @@ class ThemeDashboard(sw.Card):
     def get_summary_charts(
         self, recipes: Tuple[Recipe], summary_stats: Tuple[RecipeStatsDict]
     ) -> Tuple[BenefitChartsData, ConstraintChartsData, CostChartData]:
-        """Get the summary charts for the benefit, cost and constraint themes
+        """Get the summary charts for the benefit, cost and constraint themes.
 
         ** Recipes are required here because we need to extract the metadata from the seplan models.
         """
-
         assert len(recipes) == len(
             summary_stats
         ), "The number of recipes and summary_stats should be the same"
@@ -131,8 +129,7 @@ class ThemeDashboard(sw.Card):
         return benefit_charts, constraint_charts, cost_charts
 
     def get_benefit_panels(self, benefit_charts: BenefitChartsData):
-        """Get the benefit panels for the dashboard"""
-
+        """Get the benefit panels for the dashboard."""
         ben = v.Html(tag="h2", children=[cm.theme.benefit.capitalize()])
         ben_txt = sw.Markdown("  \n".join(cm.dashboard.theme.benefit.description))
         ben_header = v.ExpansionPanelHeader(children=[ben])
@@ -152,8 +149,7 @@ class ThemeDashboard(sw.Card):
         return ben_panel
 
     def get_cost_panels(self, cost_charts: CostChartData):
-        """Get the cost panels for the dashboard"""
-
+        """Get the cost panels for the dashboard."""
         layer_data = cost_charts["cost_layers"][0][1]
         recipe_names = [recipe_name for recipe_name, _, _ in cost_charts["cost_layers"]]
 
@@ -175,8 +171,7 @@ class ThemeDashboard(sw.Card):
         return cost_panel
 
     def get_constraint_panels(self, constraint_charts: ConstraintChartsData):
-        """Get the constraint panels for the dashboard"""
-
+        """Get the constraint panels for the dashboard."""
         const = v.Html(tag="h2", children=[cm.theme.constraint.capitalize()])
         const_txt = sw.Markdown("  \n".join(cm.dashboard.theme.constraint.description))
         const_header = v.ExpansionPanelHeader(children=[const])
@@ -200,8 +195,7 @@ class ThemeDashboard(sw.Card):
     def set_summary(
         self, recipes: Tuple[Recipe], recipes_stats: Tuple[RecipeStatsDict]
     ):
-        """Set the summary statistics for all the summary comming from different scenarios"""
-
+        """Set the summary statistics for all the summary comming from different scenarios."""
         benefit_charts, constraint_charts, cost_charts = self.get_summary_charts(
             recipes, recipes_stats
         )
@@ -238,8 +232,7 @@ class OverallDashboard(sw.Card):
         self.children = [self.title, self.alert, self.content]
 
     def set_summary(self, recipes_stats: List[RecipeStatsDict]):
-        """Set the summary statistics for all the summary comming from different scenarios"""
-
+        """Set the summary statistics for all the summary comming from different scenarios."""
         logger.debug(
             f"OverallDashboard.set_summary, with theme_toggle: {self.theme_toggle}"
         )
@@ -250,7 +243,9 @@ class OverallDashboard(sw.Card):
         # For the table, I need to display all of them in the same table
         suitability_table = get_summary_table(recipes_stats, "both")
 
-        self.content.children = suitability_charts + [suitability_table]
+        self.content.children = (
+            suitability_charts + [suitability_table] + get_no_data_note(recipes_stats)
+        )
 
         self.alert.reset()
 

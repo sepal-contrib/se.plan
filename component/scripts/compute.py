@@ -22,6 +22,7 @@ AGGREGATION_LABEL = {
     "constraint": "coverage",
     "cost": "sum",
     "suitability": "area",
+    "no_data": "share",
 }
 
 VALUE_KEY = {
@@ -35,6 +36,7 @@ THEME_DISPLAY = {
     "constraint": "Constraint",
     "cost": "Cost",
     "suitability": "Suitability",
+    "no_data": "No data",
 }
 
 CSV_COLUMNS = [
@@ -140,6 +142,20 @@ def _build_rows(recipe_name: str, area_stats: dict) -> list:
                     "Unit": "ha",
                     "Aggregation": AGGREGATION_LABEL["suitability"],
                     "Value": _format_value(v.get("sum")),
+                }
+            )
+
+        for layer_id, content in (area_data.get("no_data") or {}).items():
+            rows.append(
+                {
+                    "Recipe": recipe_name,
+                    "Area": area_display,
+                    "AOI type": aoi_type,
+                    "Theme": THEME_DISPLAY["no_data"],
+                    "Indicator": _layer_label(layer_id),
+                    "Unit": "% of restoration sites",
+                    "Aggregation": AGGREGATION_LABEL["no_data"],
+                    "Value": _format_value(content.get("percent")),
                 }
             )
 
