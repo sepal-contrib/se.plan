@@ -28,3 +28,24 @@ def test_no_data_benefit_stays_empty():
 
     assert _value_at(classes, 9.5) is None
     assert _value_at(classes, 8.5) == 5
+
+
+def test_exported_benefit_scores_zero_like_the_index():
+    from types import SimpleNamespace
+
+    from component.model import BenefitModel
+    from component.widget.export_dialog import ExportMapDialog
+
+    benefits = BenefitModel()
+    benefits.assets = [STEPS] + list(benefits.assets[1:])
+    seplan = SimpleNamespace(
+        benefit_model=benefits,
+        constraint_model=None,
+        cost_model=None,
+        aoi_model=SimpleNamespace(feature_collection=AOI),
+    )
+    dialog = SimpleNamespace(recipe=SimpleNamespace(seplan=seplan))
+
+    exported = ExportMapDialog.get_ee_image(dialog, "benefit", benefits.ids[0])
+
+    assert _value_at(exported, 0.5) == 1
