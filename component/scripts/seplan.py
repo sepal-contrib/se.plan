@@ -38,6 +38,11 @@ class Seplan:
         if not aoi:
             raise ValueError(cm.map.error.no_aoi)
 
+        # Earth Engine returns 0 for x/0, so all-zero weights would give a map of
+        # "Very low" everywhere instead of an error.
+        if not any(w > 0 for w in self.benefit_model.weights):
+            raise ValueError(cm.map.error.no_weight)
+
         # decompose benefit list to get only the image
         normalize_benefits = [
             quintiles(image, aoi) for image, _ in self.get_benefits_list()
