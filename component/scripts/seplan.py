@@ -1,10 +1,11 @@
 """All tools to build the suitability index."""
 
-from typing import List, Literal, Tuple, Union
+from typing import List, Literal, Optional, Tuple, Union
 
 import ee
 
 from component import model as cmod
+from component import parameter as cp
 from component.message import cm
 from component.model.aoi_model import SeplanAoi
 from component.scripts.aoi_geometry import _aoi_bbox
@@ -66,7 +67,7 @@ class Seplan:
 
         # create the benefits cost ratio
         index = self.get_benefit_index(clip=clip).divide(norm_cost)
-        index = _percentile(index, aoi)
+        index = _percentile(index, aoi, region_mask=self.get_restoration_sites())
 
         return index.clip(aoi) if clip is True else index
 
@@ -92,6 +93,16 @@ class Seplan:
         )
 
         return index.clip(aoi) if clip is True else index
+
+    def get_restoration_sites(self) -> Optional[ee.Image]:
+        """Mask of the potential restoration sites (cells kept by the mandatory constraints)."""
+        model = self.constraint_model
+        masks = [
+            mask_image(model.assets[i], model.data_type[i], model.values[i])
+            for i, layer_id in enumerate(model.ids)
+            if layer_id in cp.mandatory_layers["constraint"]
+        ]
+        return reduce_constraints([[m, ""] for m in masks]) if masks else None
 
     def get_benefits_list(self) -> List[Tuple[ee.Image, str]]:
         """Returns a list of named ee_image benefits from user input."""
@@ -172,12 +183,20 @@ def reduce_constraints(masked_constraints_list: List[Tuple[ee.Image, str]]) -> e
 def _percentile(
     ee_image: ee.Image,
     aoi: ee.FeatureCollection,
-    scale: int = 10000,
+    scale: int = 1000,
     percentile: Tuple[int, int] = [3, 97],
+    region_mask: Optional[ee.Image] = None,
 ) -> ee.Image:
-    """Return a normalized version of the layer image."""
+    """Return a normalized version of the layer image.
+
+    The percentiles come from the AOI cells inside ``region_mask`` (all AOI
+    cells if None), on a grid of ``scale`` meters: the method's grid cell is
+    30 arc-seconds (~1 km).
+    """
     ee_image = ee_image.select(0)
     clipped = ee_image.rename("img").clip(aoi)
+    if region_mask is not None:
+        clipped = clipped.updateMask(region_mask)
     percents = clipped.reduceRegion(
         reducer=ee.Reducer.percentile(percentiles=percentile),
         geometry=_aoi_bbox(aoi),
