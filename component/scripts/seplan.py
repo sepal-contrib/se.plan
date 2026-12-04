@@ -157,8 +157,9 @@ def mask_image(
     # Validate parameters using centralized validation
     validate_mask_image_parameters(asset_id, data_type, maskout_values)
 
-    # Proceed with masking if validation passes
-    image = ee.Image(asset_id).select(0).unmask()
+    # Read no-data as 0, also outside the layer's footprint: a layer smaller
+    # than the AOI must not remove the land it does not cover.
+    image = ee.Image(asset_id).select(0).unmask(0, False)
 
     if data_type == "binary":
         # mask out image values that are equal to user's input
