@@ -264,8 +264,12 @@ def _percentile(
         no_cells = ee.Algorithms.IsEqual(in_region.get(low_key), None)
         percents = ee.Dictionary(ee.Algorithms.If(no_cells, percents, in_region))
 
-    low = ee.Number(percents.get(low_key))
-    high = ee.Number(percents.get(high_key)).add(0.1e-13)
+    # No value on the AOI's grid, e.g. when the benefit and cost layers have
+    # data on different sites only: any scale will do, as the image is masked.
+    no_value = ee.Algorithms.IsEqual(percents.get(low_key), None)
+    low = ee.Number(ee.Algorithms.If(no_value, 0, percents.get(low_key)))
+    high = ee.Number(ee.Algorithms.If(no_value, 1, percents.get(high_key)))
+    high = high.add(0.1e-13)
 
     return ee_image.unitScale(low, high).clamp(0, 1).float()
 

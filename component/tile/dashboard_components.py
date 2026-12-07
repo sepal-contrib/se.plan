@@ -74,7 +74,9 @@ class MapComputeComponent(sw.Layout):
             def callback(result):
                 task = self.btn_compute._task
                 if task:
-                    bounds, map_id_dicts = task.result
+                    bounds, map_id_dicts, warning = task.result
+                    if warning:
+                        self.alert.add_msg(warning, type_="warning")
                     logger.debug(
                         f"All maps computed. Results: {len(map_id_dicts) if map_id_dicts else 0} maps"
                     )
@@ -121,7 +123,7 @@ class MapComputeComponent(sw.Layout):
         )
         constraint_index = self.recipe.seplan.get_suitability_map()
 
-        await check_coverage_async(self.gee_interface, self.recipe.seplan)
+        warning = await check_coverage_async(self.gee_interface, self.recipe.seplan)
         self.map_.clean_map()
 
         tasks = [
@@ -137,7 +139,7 @@ class MapComputeComponent(sw.Layout):
             *tasks, return_exceptions=True
         )
 
-        return bounds, (benef_idx_id, cost_idx_id, const_id)
+        return bounds, (benef_idx_id, cost_idx_id, const_id), warning
 
 
 class MapDownloadComponent(sw.Layout):

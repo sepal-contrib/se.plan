@@ -73,3 +73,13 @@ def test_percentile_region_with_low_end_zero_keeps_its_own_scale():
     stretched = _percentile(steps, aoi, region_mask=LONGITUDE.lt(5))
 
     assert abs(_value_at(stretched, 2.5, 0.5) - 0.5) < 0.05
+
+
+def test_percentile_of_an_image_without_data_stays_masked():
+    # e.g. benefit and cost layers with data on different sites only
+    aoi = ee.FeatureCollection(ee.Geometry.Rectangle([0, 0, 1, 1]))
+    empty = LONGITUDE.updateMask(0)
+
+    stretched = _percentile(empty, aoi, region_mask=LONGITUDE.gt(0.5).selfMask())
+
+    assert _value_at(stretched, 0.7, 0.5) is None

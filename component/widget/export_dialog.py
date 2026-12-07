@@ -227,8 +227,11 @@ class ExportMapDialog(BaseDialog):
         # The value from the w_asset is a tuple with (theme, id_)
         theme, id_ = self.w_asset.v_model
         ee_image = self.get_ee_image(theme, id_)
-        if theme == "index":
-            await check_coverage_async(gee_interface, self.recipe.seplan)
+        # the benefit index uses no cost and is not limited to the sites
+        if id_ in ("benefit_cost_index", "constraint_index"):
+            warning = await check_coverage_async(gee_interface, self.recipe.seplan)
+            if warning:
+                self.alert.add_msg(warning, "warning")
         # Mask to the AOI so the bbox region below exports nodata outside it (a
         # polygon region masks to its shape, a bbox region doesn't). clip(fc)
         # rasterises per feature, so it doesn't dissolve the AOI like

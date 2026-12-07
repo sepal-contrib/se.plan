@@ -20,7 +20,10 @@ from component.frontend.icons import icon
 from component.model.recipe import Recipe
 from component.scripts import gee
 from component.scripts.aoi_geometry import _aoi_bbox
-from component.scripts.statistics import get_summary_statistics_async
+from component.scripts.statistics import (
+    check_coverage_async,
+    get_summary_statistics_async,
+)
 from component.scripts.validation import are_comparable, validate_scenarios_recipes
 from component.tile.dashboard_components import DashboardDialog
 from component.types import RecipeInfo, RecipePaths
@@ -243,12 +246,18 @@ class CompareScenariosDialog(BaseDialog):
 
     async def get_maps(self, recipes):
         """Get map IDs for the recipes asynchronously."""
+        maps = [recipe.seplan.get_suitability_map() for recipe in recipes]
+        await asyncio.gather(
+            *[
+                check_coverage_async(self.gee_interface, recipe.seplan)
+                for recipe in recipes
+            ]
+        )
+
         # Get map IDs for both recipes
         map_tasks = [
-            self.gee_interface.get_map_id_async(
-                recipe.seplan.get_suitability_map(), cp.suitability_map_vis
-            )
-            for recipe in recipes
+            self.gee_interface.get_map_id_async(map_, cp.suitability_map_vis)
+            for map_ in maps
         ]
 
         # Get the bounds for centering the map (using the first recipe's AOI)

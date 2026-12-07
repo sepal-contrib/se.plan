@@ -53,7 +53,7 @@ async def test_dashboard_draws_the_final_map_with_no_data(monkeypatch):
     from component.tile.dashboard_components import MapComputeComponent
 
     async def full_coverage(*_):
-        pass
+        return None
 
     monkeypatch.setattr(dashboard_components, "check_coverage_async", full_coverage)
     drawn = []
@@ -87,9 +87,14 @@ async def test_dashboard_draws_the_final_map_with_no_data(monkeypatch):
     assert drawn[-1] == ("final map", cp.suitability_map_vis)
 
 
-async def test_scenario_maps_draw_the_final_map_with_no_data():
+async def test_scenario_maps_draw_the_final_map_with_no_data(monkeypatch):
+    from component.widget import scenarios_dialog
     from component.widget.scenarios_dialog import CompareScenariosDialog
 
+    async def full_coverage(*_):
+        return None
+
+    monkeypatch.setattr(scenarios_dialog, "check_coverage_async", full_coverage)
     drawn = []
 
     async def get_map_id_async(image, vis):
