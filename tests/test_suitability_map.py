@@ -48,9 +48,14 @@ def test_legend_names_unsuitable_land_and_no_data():
     }
 
 
-async def test_dashboard_draws_the_final_map_with_no_data():
+async def test_dashboard_draws_the_final_map_with_no_data(monkeypatch):
+    from component.tile import dashboard_components
     from component.tile.dashboard_components import MapComputeComponent
 
+    async def full_coverage(*_):
+        pass
+
+    monkeypatch.setattr(dashboard_components, "check_coverage_async", full_coverage)
     drawn = []
 
     async def get_map_id_async(image, vis):

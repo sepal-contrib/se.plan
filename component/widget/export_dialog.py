@@ -20,6 +20,7 @@ from component.scripts.gee import (
     get_gee_recipe_folder_async,
 )
 from component.scripts.seplan import asset_to_image, mask_image, quintiles
+from component.scripts.statistics import check_coverage_async
 from component.scripts.ui_helpers import parse_export_name
 from component.widget.alert_state import Alert
 from component.widget.base_dialog import BaseDialog
@@ -226,6 +227,8 @@ class ExportMapDialog(BaseDialog):
         # The value from the w_asset is a tuple with (theme, id_)
         theme, id_ = self.w_asset.v_model
         ee_image = self.get_ee_image(theme, id_)
+        if theme == "index":
+            await check_coverage_async(gee_interface, self.recipe.seplan)
         # Mask to the AOI so the bbox region below exports nodata outside it (a
         # polygon region masks to its shape, a bbox region doesn't). clip(fc)
         # rasterises per feature, so it doesn't dissolve the AOI like

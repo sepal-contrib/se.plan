@@ -119,6 +119,23 @@ class Seplan:
                     layers.append((ee.Image(asset), layer_id, name))
         return layers
 
+    def get_index_layers(self) -> List[Tuple[ee.Image, str, str]]:
+        """Return (raw image, layer id, name) of every benefit and cost."""
+        return [
+            (ee.Image(asset), layer_id, name)
+            for model in (self.benefit_model, self.cost_model)
+            for asset, layer_id, name in zip(model.assets, model.ids, model.names)
+        ]
+
+    def get_sites_layers(self) -> List[Tuple[ee.Image, str, str]]:
+        """Return (raw image, layer id, name) of the mandatory constraints that set the sites."""
+        model = self.constraint_model
+        return [
+            (ee.Image(asset), layer_id, name)
+            for asset, layer_id, name in zip(model.assets, model.ids, model.names)
+            if layer_id in cp.mandatory_layers["constraint"]
+        ]
+
     def get_benefits_list(self) -> List[Tuple[ee.Image, str]]:
         """Returns a list of named ee_image benefits from user input."""
         return [

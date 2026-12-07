@@ -24,7 +24,7 @@ def test_aoi_tile(empty_recipe):
 
 
 def test_lmic_verdict_tiers(empty_recipe):
-    """The raster-path verdict grades land coverage into ok / warn / block."""
+    """The raster-path verdict grades land coverage into ok / warn / out of scope."""
     recipe = empty_recipe
     aoi_tile = AoiView(map_=None, recipe=recipe)
     seplan_aoi = recipe.seplan_aoi
@@ -44,7 +44,7 @@ def test_lmic_verdict_tiers(empty_recipe):
     assert seplan_aoi.aoi_lmic_warning is True
     assert aoi_tile.view.alert.children[0].children == [cm.aoi.partial_lmic.format(26)]
 
-    # No LMIC coverage at all → hard block with the out-of-scope message.
+    # No LMIC coverage at all → the out-of-scope message.
     aoi_tile._apply_lmic_verdict(0.0)
     assert seplan_aoi.aoi_lmic_valid is False
     assert seplan_aoi.aoi_lmic_warning is False

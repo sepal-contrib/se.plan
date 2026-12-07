@@ -16,7 +16,10 @@ from component.model.recipe import Recipe
 from component.scripts.aoi_geometry import _aoi_bbox
 from component.scripts.compute import export_as_csv
 from component.scripts.gee import create_layer
-from component.scripts.statistics import get_summary_statistics_async
+from component.scripts.statistics import (
+    check_coverage_async,
+    get_summary_statistics_async,
+)
 from component.tile.dashboard_tile import OverallDashboard, ThemeDashboard
 from component.widget.alert_state import Alert
 from component.widget.base_dialog import MapDialog
@@ -110,8 +113,6 @@ class MapComputeComponent(sw.Layout):
 
     async def _get_maps(self):
         """Compute the restoration maps."""
-        self.map_.clean_map()
-
         aoi = self.recipe.seplan_aoi.feature_collection
 
         benefit_index = self.recipe.seplan.get_benefit_index(clip=True)
@@ -119,6 +120,9 @@ class MapComputeComponent(sw.Layout):
             self.recipe.seplan.get_benefit_cost_index(clip=True).multiply(4).add(1)
         )
         constraint_index = self.recipe.seplan.get_suitability_map()
+
+        await check_coverage_async(self.gee_interface, self.recipe.seplan)
+        self.map_.clean_map()
 
         tasks = [
             self.gee_interface.get_info_async(_aoi_bbox(aoi).coordinates().get(0)),

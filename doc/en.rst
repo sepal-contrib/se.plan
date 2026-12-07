@@ -193,7 +193,7 @@ After selecting the desired area, select the :code:`Select these inputs` button;
 
 .. attention::
 
-    As described in the first section of this article, the layers provided in this application cover the 139 countries defined as LMICs by the World Bank. If the selected AOI is out of these boundaries, the provided layers cannot be used to compute the **Index**. A warning message will remind the user that every used layer will thus need to be replaced by a custom one that will cover the missing area.
+    As described in the first section of this article, the layers provided in this application cover the 139 countries defined as LMICs by the World Bank. If the selected AOI is outside these countries, a warning message tells you so. You can still compute the **Index**: replace each layer that has no data in your AOI with a custom layer. Before each computation, **se.plan** checks every benefit and cost layer, and the layer *Current tree cover less than potential*. If one of them has no data over the AOI, the computation stops and the message names the layer. Where a layer covers only part of the AOI, the map shows the cells without data as **No data**.
 
     .. image:: https://raw.githubusercontent.com/12rambau/restoration_planning_module/master/doc/img/out_of_lmic_selection.png
         :alt: Out of LMIC AOI

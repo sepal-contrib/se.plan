@@ -57,6 +57,8 @@ def create_mock_recipe():
     mock_seplan.get_constraint_index.return_value = _img()
     mock_seplan.get_restoration_sites.return_value = None
     mock_seplan.get_no_data_layers.return_value = []
+    mock_seplan.get_index_layers.return_value = []
+    mock_seplan.get_sites_layers.return_value = []
 
     return mock_recipe
 

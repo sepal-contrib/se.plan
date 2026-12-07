@@ -5,6 +5,7 @@ from typing import Dict, List, Optional, Tuple
 import ee
 from sepal_ui.scripts.gee_interface import GEEInterface
 
+from component.message import cm
 from component.model.recipe import Recipe
 from component.scripts.aoi_geometry import _aoi_bbox
 from component.scripts.seplan import reduce_constraints
@@ -58,6 +59,10 @@ async def get_summary_statistics_async(
         recipe: The recipe to compute statistics for
 
     """
+    # Without a saved recipe, the computing functions give the error.
+    if recipe and recipe.recipe_session_path:
+        await check_coverage_async(gee_interface, recipe.seplan)
+
     try:
         return await _get_summary_statistics_sequential(gee_interface, recipe)
     except Exception as e:
@@ -421,6 +426,84 @@ def get_layers_no_data(
             for i, (_, layer_id, name) in enumerate(layers)
         }
     )
+
+
+def get_layers_coverage(
+    layers: List[Tuple[ee.Image, str, str]],
+    aoi,
+    sites: Optional[ee.Image],
+) -> ee.Dictionary:
+    """Per layer id: 1 if the layer has data on a restoration site of the AOI, else 0.
+
+    The value is null when the AOI has no restoration site. Without ``sites``,
+    the whole AOI counts. Cells outside a layer's footprint count as no data.
+    """
+    if not layers:
+        return ee.Dictionary({})
+
+    flags = ee.Image.cat(
+        [
+            image.select(0).mask().gt(0).rename(f"b{i}")
+            for i, (image, _, _) in enumerate(layers)
+        ]
+    )
+    if sites is not None:
+        flags = flags.updateMask(sites)
+
+    # One cell with data is enough, so bestEffort may coarsen the grid on
+    # large areas to keep the check fast.
+    maxima = _reduce_region_aoi(
+        flags,
+        aoi,
+        reducer=ee.Reducer.max(),
+        scale=NO_DATA_SCALE_M,
+        bestEffort=True,
+        maxPixels=1e7,
+    )
+
+    return ee.Dictionary(
+        {layer_id: maxima.get(f"b{i}") for i, (_, layer_id, _) in enumerate(layers)}
+    )
+
+
+async def check_coverage_async(gee_interface: GEEInterface, seplan) -> None:
+    """Stop when a layer that feeds the index has no data over the area.
+
+    One benefit or cost without data masks the index on every site, so the map
+    would be empty. Benefits and costs are checked on the restoration sites; the
+    layers that set the sites are checked on the whole AOI.
+
+    Raises:
+        ValueError: naming the layers without data.
+    """
+    aoi = seplan.aoi_model.feature_collection
+    if not aoi:
+        raise ValueError(cm.map.error.no_aoi)
+
+    groups = {
+        "sites": (seplan.get_sites_layers(), None),
+        "index": (seplan.get_index_layers(), seplan.get_restoration_sites()),
+    }
+    if not any(layers for layers, _ in groups.values()):
+        return
+
+    coverage = await gee_interface.get_info_async(
+        ee.Dictionary(
+            {
+                group: get_layers_coverage(layers, aoi, sites)
+                for group, (layers, sites) in groups.items()
+            }
+        )
+    )
+
+    empty = [
+        name
+        for group, (layers, _) in groups.items()
+        for _, layer_id, name in layers
+        if coverage[group].get(layer_id) == 0
+    ]
+    if empty:
+        raise ValueError(cm.compute.error.no_coverage.format(", ".join(empty)))
 
 
 def get_image_stats(image, mask, geom):
