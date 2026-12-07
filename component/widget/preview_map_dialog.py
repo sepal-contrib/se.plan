@@ -231,7 +231,8 @@ class PreviewMapDialog(MapDialog):
         )
 
         values = await self.gee_interface.get_info_async(min_max)
-        max_, min_ = [round(val, 2) for val in values.values()]
+        # null for a layer without data in the AOI
+        max_, min_ = [None if val is None else round(val, 2) for val in values.values()]
 
         min_ = 0 if not min_ else min_
         max_ = 1 if not max_ else max_

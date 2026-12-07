@@ -352,6 +352,17 @@ def quintiles(
         lambda quintile_name: band_name.cat("_").cat(ee.String(quintile_name))
     )
 
+    # Without data in the AOI the percentiles are null, and a null threshold
+    # fails: any threshold will do, as the classes stay masked.
+    no_data = ee.Algorithms.IsEqual(quintiles_dict.get(quintiles_names.get(0)), None)
+    quintiles_dict = ee.Dictionary(
+        ee.Algorithms.If(
+            no_data,
+            ee.Dictionary.fromLists(quintiles_names, [0, 0, 0, 0]),
+            quintiles_dict,
+        )
+    )
+
     low = ee.Number(quintiles_dict.get(quintiles_names.get(0)))
     lowmed = ee.Number(quintiles_dict.get(quintiles_names.get(1)))
     highmed = ee.Number(quintiles_dict.get(quintiles_names.get(2)))
