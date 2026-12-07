@@ -56,3 +56,23 @@ def test_exported_benefit_scores_zero_like_the_index():
     exported = ExportMapDialog.get_ee_image(dialog, "benefit", benefits.ids[0])
 
     assert _value_at(exported, 0.5) == 1
+
+
+def test_benefit_preview_shows_zero_values():
+    from types import SimpleNamespace
+
+    from component.widget.benefit_row import BenefitRow
+
+    shown = {}
+    row = SimpleNamespace(
+        asset=STEPS,
+        name="steps",
+        aoi_model=SimpleNamespace(feature_collection=AOI),
+        preview_map=SimpleNamespace(
+            show_layer=lambda image, *_: shown.update(image=image)
+        ),
+    )
+
+    BenefitRow.on_show_map.__wrapped__(row)
+
+    assert _value_at(shown["image"], 0.5) == 0
