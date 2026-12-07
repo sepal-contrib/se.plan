@@ -98,12 +98,30 @@ def test_dashboard_without_costs_has_no_cost_chart():
 
     _, _, cost_charts = dashboard.get_summary_charts([recipe], [{"recipe": {}}])
 
-    assert cost_charts == {"cost_layers": []}
+    assert cost_charts == {"cost_layers": [], "no_cost_recipes": ["recipe"]}
 
 
 def test_dashboard_cost_panel_without_costs_says_so():
     from component.tile.dashboard_tile import ThemeDashboard
 
-    panel = ThemeDashboard().get_cost_panels({"cost_layers": []})
+    panel = ThemeDashboard().get_cost_panels(
+        {"cost_layers": [], "no_cost_recipes": ["recipe"]}
+    )
 
     assert cm.cost.no_layer in _texts(panel)
+
+
+def test_dashboard_cost_panel_names_scenarios_without_costs():
+    import ipyvuetify as v
+
+    from component.tile.dashboard_tile import ThemeDashboard
+
+    layer_data = [{"name": "Cost", "desc": "", "unit": "$"}]
+    cost_charts = {
+        "cost_layers": [("with costs", layer_data, v.Html(tag="div"))],
+        "no_cost_recipes": ["without costs"],
+    }
+
+    panel = ThemeDashboard().get_cost_panels(cost_charts)
+
+    assert cm.cost.no_layer_in.format("without costs") in _texts(panel)

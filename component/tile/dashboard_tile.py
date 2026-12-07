@@ -55,7 +55,7 @@ class ThemeDashboard(sw.Card):
         # Set the default structure, based on the type
         benefit_charts: BenefitChartsData = {}  # type: ignore
         constraint_charts: ConstraintChartsData = {}  # type: ignore
-        cost_charts: CostChartData = {"cost_layers": []}  # type: ignore
+        cost_charts: CostChartData = {"cost_layers": [], "no_cost_recipes": []}  # type: ignore
 
         for recipe, scenario_stats in zip(recipes, summary_stats):
 
@@ -101,6 +101,7 @@ class ThemeDashboard(sw.Card):
                 )
 
             if not recipe.seplan.cost_model.ids:
+                cost_charts["no_cost_recipes"].append(recipe_name)
                 continue
 
             # Each of the series has to be one of the costs in the cost model
@@ -172,6 +173,11 @@ class ThemeDashboard(sw.Card):
                 recipe_names,
             )
         ]
+
+        no_cost = cost_charts.get("no_cost_recipes")
+        if no_cost:
+            no_cost_note = cm.cost.no_layer_in.format(", ".join(no_cost))
+            cost_panels.append(v.Html(tag="p", class_="mt-3", children=[no_cost_note]))
 
         cost_content = v.ExpansionPanelContent(children=[cost_txt, *cost_panels])
         cost_panel = v.ExpansionPanel(children=[cost_header, cost_content])
