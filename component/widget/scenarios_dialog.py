@@ -277,7 +277,14 @@ class CompareScenariosDialog(BaseDialog):
             for recipe in recipes
         ]
 
-        return await asyncio.gather(*tasks, return_exceptions=True)
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        # set_results expects statistics only: surface the recipe's own message
+        for result in results:
+            if isinstance(result, BaseException):
+                raise result
+
+        return results
 
     def set_stats_content(self, overall_dashboard=None, theme_dashboard=None):
         """Set the content of the statistics dashboard."""
