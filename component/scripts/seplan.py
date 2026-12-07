@@ -64,9 +64,10 @@ class Seplan:
         free = None
         if self.get_costs_list():
             cost = self.get_total_cost()
-            # EE gives x/0 = 0, but a free site has the best ratio: it takes the
-            # top of the scale and stays out of the percentiles.
-            free = cost.eq(0)
+            # EE gives x/0 = 0, but a free site (or one where restoration pays)
+            # has the best ratio: it takes the top of the scale and stays out
+            # of the percentiles.
+            free = cost.lte(0)
             paid = cost.gt(0).selfMask()
             region = paid if region is None else paid.updateMask(region)
             index = index.divide(cost)
