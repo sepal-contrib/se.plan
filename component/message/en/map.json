@@ -14,7 +14,8 @@
         "legend": {
             "title": "restoration suitability index",
             "class_" : {
-                "nodata" : "Masked out",
+                "nodata" : "Unsuitable land",
+                "missing" : "No data",
                 "vlow" : "1",
                 "low" : "2",
                 "medium" : "3",

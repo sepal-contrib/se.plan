@@ -99,6 +99,12 @@ class Seplan:
 
         return index.clip(aoi) if clip is True else index
 
+    def get_suitability_map(self) -> ee.Image:
+        """Final index for the map: removed land and land without data get their own value."""
+        kept = reduce_constraints(self.get_masked_constraints_list())
+        index = add_no_data_class(self.get_constraint_index(), kept)
+        return index.clip(self.aoi_model.feature_collection)
+
     def get_restoration_sites(self) -> Optional[ee.Image]:
         """Mask of the potential restoration sites (cells kept by the mandatory constraints)."""
         model = self.constraint_model
@@ -193,6 +199,12 @@ def reduce_constraints(masked_constraints_list: List[Tuple[ee.Image, str]]) -> e
     """Reduce constraints list and returns one image masked."""
     constraints = [constraint for constraint, _ in masked_constraints_list]
     return ee.Image(constraints).mask().reduce(ee.Reducer.min()).gt(0).selfMask()
+
+
+def add_no_data_class(index: ee.Image, kept: ee.Image) -> ee.Image:
+    """Fill the masked index: 0 where constraints remove land, ``cp.MAP_NO_DATA_VALUE`` where they keep it unscored."""
+    background = ee.Image(0).where(kept.unmask(0).gt(0), cp.MAP_NO_DATA_VALUE)
+    return index.unmask(background)
 
 
 def _percentile(

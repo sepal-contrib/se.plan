@@ -19,6 +19,17 @@ SUITABILITY_COLORS = {
 }
 SUITABILITY_COLORS[7] = "#9e9e9e"  # kept by the constraints but not scored
 
+MAP_NO_DATA_VALUE = 6
+"""Value of kept but unscored land on the final map (dashboard class 7)."""
+
+# final map: 0 removed land, 1-5 suitability, 6 no data. With 7 colours on
+# 0-6 the stops of 0-5 are those of layer_vis, so the suitability colours stay.
+suitability_map_vis = {
+    "min": 0,
+    "max": MAP_NO_DATA_VALUE,
+    "palette": layer_vis["palette"] + [SUITABILITY_COLORS[7]],
+}
+
 # matplotlib viz_param but in GEE
 # https://code.earthengine.google.com/?scriptPath=users%2Fgena%2Fpackages%3palettes
 map_vis = {

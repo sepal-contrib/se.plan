@@ -118,13 +118,15 @@ class MapComputeComponent(sw.Layout):
         benefit_cost_index = (
             self.recipe.seplan.get_benefit_cost_index(clip=True).multiply(4).add(1)
         )
-        constraint_index = self.recipe.seplan.get_constraint_index().unmask(0).clip(aoi)
+        constraint_index = self.recipe.seplan.get_suitability_map()
 
         tasks = [
             self.gee_interface.get_info_async(_aoi_bbox(aoi).coordinates().get(0)),
             self.gee_interface.get_map_id_async(benefit_index, cp.layer_vis),
             self.gee_interface.get_map_id_async(benefit_cost_index, cp.layer_vis),
-            self.gee_interface.get_map_id_async(constraint_index, cp.layer_vis),
+            self.gee_interface.get_map_id_async(
+                constraint_index, cp.suitability_map_vis
+            ),
         ]
 
         bounds, benef_idx_id, cost_idx_id, const_id = await asyncio.gather(

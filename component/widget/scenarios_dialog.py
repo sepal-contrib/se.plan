@@ -246,10 +246,7 @@ class CompareScenariosDialog(BaseDialog):
         # Get map IDs for both recipes
         map_tasks = [
             self.gee_interface.get_map_id_async(
-                recipe.seplan.get_constraint_index()
-                .unmask(0)
-                .clip(recipe.seplan_aoi.feature_collection),
-                cp.layer_vis,
+                recipe.seplan.get_suitability_map(), cp.suitability_map_vis
             )
             for recipe in recipes
         ]

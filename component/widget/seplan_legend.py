@@ -15,6 +15,7 @@ from pysepal.solara.components.legend import (
     LegendData,
 )
 
+from component import parameter as cp
 from component.message import cm
 
 
@@ -34,7 +35,14 @@ def suitability_legend() -> LegendData:
                 title=cm.map.legend.title,
             ),
         ],
-        items=[DiscreteEntry(label=cm.map.legend.class_.nodata, color="#353535")],
+        items=[
+            DiscreteEntry(
+                label=cm.map.legend.class_.nodata, color=cp.SUITABILITY_COLORS[6]
+            ),
+            DiscreteEntry(
+                label=cm.map.legend.class_.missing, color=cp.SUITABILITY_COLORS[7]
+            ),
+        ],
     )
 
 
