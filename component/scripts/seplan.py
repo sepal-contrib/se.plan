@@ -58,23 +58,18 @@ class Seplan:
         """Build the benefit/cost ratio."""
         # This is 'benefit/cost ratio'
 
-        # unmask the images without normalizing as everything is in $/ha
         aoi = self.aoi_model.feature_collection
-        images = [ee.Image(i) for i in self.cost_model.assets]
-
-        # create a normalized sum
-        norm_cost = ee.Image(0)
-        for v in images:
-            norm_cost = norm_cost.add(v)
-
-        # TODO: check if this is the best way to normalize
-        # norm_cost = _min_max(norm_cost, aoi)
-
-        # create the benefits cost ratio
-        index = self.get_benefit_index(clip=clip).divide(norm_cost)
+        index = self.get_benefit_index(clip=clip).divide(self.get_total_cost())
         index = _percentile(index, aoi, region_mask=self.get_restoration_sites())
 
         return index.clip(aoi) if clip is True else index
+
+    def get_total_cost(self) -> ee.Image:
+        """Sum of the cost layers ($/ha), without data where any cost layer has none."""
+        total = ee.Image(0)
+        for image, _ in self.get_costs_list():
+            total = total.add(image)
+        return total
 
     def get_constraint_index(self, clip: bool = True) -> ee.Image:
         """Get suitability index masked with constraints."""

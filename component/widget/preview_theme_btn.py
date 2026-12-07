@@ -1,12 +1,13 @@
 from typing import Literal
-import ee
+
 import ipyvuetify as v
+from sepal_ui.scripts import decorator as sd
+
 from component.frontend.icons import icon
 from component.scripts.seplan import Seplan, reduce_constraints
+from component.widget.alert_state import Alert
 from component.widget.buttons import IconBtn
 from component.widget.preview_map_dialog import PreviewMapDialog
-from component.widget.alert_state import Alert
-from sepal_ui.scripts import decorator as sd
 
 
 class PreviewThemeBtn(v.Flex):
@@ -37,7 +38,6 @@ class PreviewThemeBtn(v.Flex):
     @sd.catch_errors()
     def load_layer(self, *_):
         """Load the layer on the map."""
-
         if self.type_ == "benefit":
             layer = self.seplan.get_benefit_index()
             name = "Benefit"
@@ -49,9 +49,8 @@ class PreviewThemeBtn(v.Flex):
 
         elif self.type_ == "cost":
 
-            layer = ee.Image(
-                [image for image, _ in self.seplan.get_costs_list()]
-            ).reduce(ee.Reducer.sum())
+            # same sum as the index: a cost layer without data leaves a gap
+            layer = self.seplan.get_total_cost()
             name = "Cost"
 
         self.map_.show_layer(
