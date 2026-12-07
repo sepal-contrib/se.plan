@@ -955,7 +955,7 @@ Potential constraint
 
 .. attention::
 
-    This contraint is hard-coded in the tool; the user cannot customize it. It covers the entire world, meaning that it will not mask all of your analysis if **se.plan** is run outside of the LMIC.
+    This constraint is required: the constraint table marks it **Required**, and you cannot remove it. The 1–5 scale of the index is set over the land it keeps. You can replace its layer with your own map (:icon:`fa-solid fa-pencil`). The default layer covers the entire world, meaning that it will not mask all of your analysis if **se.plan** is run outside of the LMIC.
 
 .. list-table::
     :header-rows: 1

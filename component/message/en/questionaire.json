@@ -51,7 +51,9 @@
                 "action": "Action",
                 "name": "Name",
                 "parameter": "Parameters"
-            }
+            },
+            "required": "Required",
+            "required_tooltip": "The 1–5 scale is set over the land this layer keeps. Replace it with your own map if you have a better one."
         },
         "widget" : {
             "binary" : {
