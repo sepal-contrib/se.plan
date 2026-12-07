@@ -22,7 +22,9 @@
                 "neutral": "Neutral",
                 "important": "Important",
                 "very_important": "Very important"
-            }
+            },
+            "weight_note_title": "Weights apply per benefit",
+            "weight_note": "A benefit's weight is the average of its indicators' weights, and its indicators count equally. A weight of 0 does not remove an indicator: delete it to remove it."
         }
     },
     "constraint": {

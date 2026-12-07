@@ -1,22 +1,20 @@
 """Define functions to create the plots for the dashboard tile."""
 
+import logging
+from typing import Any, Dict, List, Optional, Tuple
+
+import ipyvuetify as v
+from ipecharts.echarts import EChartsWidget
+from ipecharts.option import Grid, Legend, Option, Toolbox, Tooltip, XAxis, YAxis
+from ipecharts.option.series import Bar
+from sepal_ui import sepalwidgets as sw
+
+from component.parameter.gui_params import SUITABILITY_LEVELS
+from component.parameter.vis_params import SUITABILITY_COLORS
 from component.types import (
     RecipeStatsDict,
     SummaryStatsDict,
 )
-from sepal_ui import sepalwidgets as sw
-
-import ipyvuetify as v
-from ipecharts.option import Option, Legend, Tooltip, XAxis, YAxis, Grid, Toolbox
-from ipecharts.option.series import Bar
-from ipecharts.echarts import EChartsWidget
-
-from typing import Dict, List, Optional, Tuple, Any
-
-from component.parameter.gui_params import SUITABILITY_LEVELS
-from component.parameter.vis_params import SUITABILITY_COLORS
-from component.types import SummaryStatsDict
-import logging
 
 logger = logging.getLogger("SEPLAN")
 
@@ -56,11 +54,10 @@ class EChartsWidget(EChartsWidget):
 def parse_suitability_data(
     summary_results: SummaryStatsDict,
 ) -> Tuple[List[str], List[str], List[Dict[str, Any]]]:
-    """Parse the suitability theme data from the summary results
+    """Parse the suitability theme data from the summary results.
 
     Returns a tuple of region names, level names, and series data for the ECharts widget.
     """
-
     region_names = list(summary_results.keys())
     level_codes_set = set()
     level_data_dict: Dict[str, List[float]] = {}
@@ -102,7 +99,7 @@ def parse_suitability_data(
             "type": "bar",
             "data": data,
             "itemStyle": {"color": color},
-            "stack": "Total" if level_name != "Unsuitable land" else None,
+            "stack": "Total" if code in range(1, 6) else None,
         }
         series_data.append(series_item)
 
@@ -116,7 +113,6 @@ def parse_layer_data(
 
     Returns a tuple of region names, values, and colors for the ECharts widget, and the min and max values when the theme is the benefit.
     """
-
     aoi_names = []
     values = []
     colors = []
@@ -128,12 +124,8 @@ def parse_layer_data(
 
     # We know the layer_id is unique among all the themes
     for aoi_name, aoi_data in summary_results.items():
-        for theme, layers in aoi_data.items():
-
-            if theme in ["suitability", "color"]:
-                continue
-
-            for layer_dict in layers:
+        for theme in data_type:
+            for layer_dict in aoi_data.get(theme) or []:
                 if layer_dict.get(layer_id):
                     layer_data = layer_dict[layer_id]
                     data_values = layer_data["values"]
@@ -186,7 +178,6 @@ def get_bars_series(
         custom_item_color: A boolean indicating whether to use custom colors for each of the series item.
         custom_item_colors: A list of tuples containing the str colors for each of the elements of the series item.
     """
-
     # Do sanity checks
     if len(values) != len(series_names):
         raise ValueError(
@@ -238,7 +229,6 @@ def get_bars_chart(
     theme_toggle=None,
 ) -> EChartsWidget:
     """Create a simple, horizontal bar chart."""
-
     if max_value:
         max_value = round(max_value, 2)
 
@@ -335,7 +325,6 @@ def get_stacked_bars_chart(
 
 def get_individual_charts(summary_results: SummaryStatsDict, theme_toggle=None):
     """Create individual charts for each region with stacked, horizontal bars and no legend."""
-
     charts = []
     for region, data in summary_results.items():
         suitability_values = data["suitability"]["values"]

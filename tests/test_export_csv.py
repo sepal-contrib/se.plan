@@ -124,6 +124,7 @@ def test_metadata_header_single_aoi(single_aoi_stats, patch_result_dir):
     assert re.search(r"# Generated: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}", md)
     assert "# Primary AOI: PER_Amazonas" in md
     assert "# Scale (m): 100" in md
+    assert "# No data share scale (m): 1000" in md
     assert "# Areas: 1" in md
     assert not any(line.startswith("# Sub-regions:") for line in metadata)
 
@@ -312,3 +313,20 @@ def test_returned_path_has_csv_extension(single_aoi_stats, patch_result_dir):
     path = export_as_csv(single_aoi_stats)
     assert Path(path).suffix == ".csv"
     assert Path(path).exists()
+
+
+def test_no_data_rows(single_aoi_stats, patch_result_dir):
+    from component.scripts.compute import export_as_csv
+
+    area = single_aoi_stats["peru"]["PER_Amazonas"]
+    area["no_data"] = {
+        "opportunity_cost": {"name": "Opportunity cost", "percent": 5.4}
+    }
+
+    path = export_as_csv(single_aoi_stats)
+    _, df = read_csv_with_metadata(Path(path))
+    rows = df[df["Theme"] == "No data"]
+
+    assert len(rows) == 1
+    assert rows.iloc[0]["Unit"] == "% of restoration sites"
+    assert float(rows.iloc[0]["Value"]) == 5.4

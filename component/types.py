@@ -1,4 +1,5 @@
 from typing import Dict, List, Literal, Tuple, TypedDict
+
 from ipecharts import EChartsWidget
 
 
@@ -57,6 +58,13 @@ class SuitabilityDict(TypedDict):
     values: List[SuitabilityLevel]
 
 
+class NoDataStats(TypedDict):
+    """Share of the restoration sites where a layer has no data."""
+
+    name: str
+    percent: float
+
+
 class AreaStats(TypedDict):
     """The data structure for the summary statistics of a given area."""
 
@@ -65,6 +73,7 @@ class AreaStats(TypedDict):
     cost: List[Dict[str, SumStatsDict]]
 
     suitability: SuitabilityDict
+    no_data: Dict[str, NoDataStats]
     color: str
 
 

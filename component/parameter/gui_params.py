@@ -55,4 +55,5 @@ SUITABILITY_LEVELS = {
     4: "High",
     5: "Very High",
     6: "Unsuitable land",
+    7: "No data",
 }

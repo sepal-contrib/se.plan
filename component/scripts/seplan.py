@@ -1,10 +1,11 @@
 """All tools to build the suitability index."""
 
-from typing import List, Literal, Tuple, Union
+from typing import List, Literal, Optional, Tuple, Union
 
 import ee
 
 from component import model as cmod
+from component import parameter as cp
 from component.message import cm
 from component.model.aoi_model import SeplanAoi
 from component.scripts.aoi_geometry import _aoi_bbox
@@ -37,6 +38,11 @@ class Seplan:
         if not aoi:
             raise ValueError(cm.map.error.no_aoi)
 
+        # Earth Engine returns 0 for x/0, so all-zero weights would give a map of
+        # "Very low" everywhere instead of an error.
+        if not any(w > 0 for w in self.benefit_model.weights):
+            raise ValueError(cm.map.error.no_weight)
+
         # decompose benefit list to get only the image
         normalize_benefits = [
             quintiles(image, aoi) for image, _ in self.get_benefits_list()
@@ -52,23 +58,18 @@ class Seplan:
         """Build the benefit/cost ratio."""
         # This is 'benefit/cost ratio'
 
-        # unmask the images without normalizing as everything is in $/ha
         aoi = self.aoi_model.feature_collection
-        images = [ee.Image(i) for i in self.cost_model.assets]
-
-        # create a normalized sum
-        norm_cost = ee.Image(0)
-        for v in images:
-            norm_cost = norm_cost.add(v)
-
-        # TODO: check if this is the best way to normalize
-        # norm_cost = _min_max(norm_cost, aoi)
-
-        # create the benefits cost ratio
-        index = self.get_benefit_index(clip=clip).divide(norm_cost)
-        index = _percentile(index, aoi)
+        index = self.get_benefit_index(clip=clip).divide(self.get_total_cost())
+        index = _percentile(index, aoi, region_mask=self.get_restoration_sites())
 
         return index.clip(aoi) if clip is True else index
+
+    def get_total_cost(self) -> ee.Image:
+        """Sum of the cost layers ($/ha), without data where any cost layer has none."""
+        total = ee.Image(0)
+        for image, _ in self.get_costs_list():
+            total = total.add(image)
+        return total
 
     def get_constraint_index(self, clip: bool = True) -> ee.Image:
         """Get suitability index masked with constraints."""
@@ -92,6 +93,31 @@ class Seplan:
         )
 
         return index.clip(aoi) if clip is True else index
+
+    def get_suitability_map(self) -> ee.Image:
+        """Final index for the map: removed land and land without data get their own value."""
+        kept = reduce_constraints(self.get_masked_constraints_list())
+        index = add_no_data_class(self.get_constraint_index(), kept)
+        return index.clip(self.aoi_model.feature_collection)
+
+    def get_restoration_sites(self) -> Optional[ee.Image]:
+        """Mask of the potential restoration sites (cells kept by the mandatory constraints)."""
+        model = self.constraint_model
+        masks = [
+            mask_image(model.assets[i], model.data_type[i], model.values[i])
+            for i, layer_id in enumerate(model.ids)
+            if layer_id in cp.mandatory_layers["constraint"]
+        ]
+        return reduce_constraints([[m, ""] for m in masks]) if masks else None
+
+    def get_no_data_layers(self) -> List[Tuple[ee.Image, str, str]]:
+        """Return (raw image, layer id, name) of every benefit, cost and optional constraint."""
+        layers = []
+        for model in (self.benefit_model, self.cost_model, self.constraint_model):
+            for asset, layer_id, name in zip(model.assets, model.ids, model.names):
+                if layer_id not in cp.mandatory_layers["constraint"]:
+                    layers.append((ee.Image(asset), layer_id, name))
+        return layers
 
     def get_benefits_list(self) -> List[Tuple[ee.Image, str]]:
         """Returns a list of named ee_image benefits from user input."""
@@ -146,8 +172,9 @@ def mask_image(
     # Validate parameters using centralized validation
     validate_mask_image_parameters(asset_id, data_type, maskout_values)
 
-    # Proceed with masking if validation passes
-    image = ee.Image(asset_id).select(0).unmask()
+    # Read no-data as 0, also outside the layer's footprint: a layer smaller
+    # than the AOI must not remove the land it does not cover.
+    image = ee.Image(asset_id).select(0).unmask(0, False)
 
     if data_type == "binary":
         # mask out image values that are equal to user's input
@@ -169,23 +196,46 @@ def reduce_constraints(masked_constraints_list: List[Tuple[ee.Image, str]]) -> e
     return ee.Image(constraints).mask().reduce(ee.Reducer.min()).gt(0).selfMask()
 
 
+def add_no_data_class(index: ee.Image, kept: ee.Image) -> ee.Image:
+    """Fill the masked index: 0 where constraints remove land, ``cp.MAP_NO_DATA_VALUE`` where they keep it unscored."""
+    background = ee.Image(0).where(kept.unmask(0).gt(0), cp.MAP_NO_DATA_VALUE)
+    return index.unmask(background)
+
+
 def _percentile(
     ee_image: ee.Image,
     aoi: ee.FeatureCollection,
-    scale: int = 10000,
+    scale: int = 1000,
     percentile: Tuple[int, int] = [3, 97],
+    region_mask: Optional[ee.Image] = None,
 ) -> ee.Image:
-    """Return a normalized version of the layer image."""
+    """Return a normalized version of the layer image.
+
+    The percentiles come from the AOI cells inside ``region_mask`` (all AOI
+    cells if None or if the mask keeps no AOI cell), on a grid of ``scale``
+    meters: the method's grid cell is 30 arc-seconds (~1 km).
+    """
     ee_image = ee_image.select(0)
     clipped = ee_image.rename("img").clip(aoi)
-    percents = clipped.reduceRegion(
-        reducer=ee.Reducer.percentile(percentiles=percentile),
-        geometry=_aoi_bbox(aoi),
-        scale=scale,
-        maxPixels=1e13,
-    )
-    low = ee.Number(percents.get(f"img_p{percentile[0]}"))
-    high = ee.Number(percents.get(f"img_p{percentile[1]}")).add(0.1e-13)
+
+    def get_percents(image: ee.Image) -> ee.Dictionary:
+        return image.reduceRegion(
+            reducer=ee.Reducer.percentile(percentiles=percentile),
+            geometry=_aoi_bbox(aoi),
+            scale=scale,
+            maxPixels=1e13,
+        )
+
+    low_key, high_key = (f"img_p{p}" for p in percentile)
+    percents = get_percents(clipped)
+    if region_mask is not None:
+        in_region = get_percents(clipped.updateMask(region_mask))
+        # IsEqual, not the value itself: If() reads a percentile of 0 as false
+        no_cells = ee.Algorithms.IsEqual(in_region.get(low_key), None)
+        percents = ee.Dictionary(ee.Algorithms.If(no_cells, percents, in_region))
+
+    low = ee.Number(percents.get(low_key))
+    high = ee.Number(percents.get(high_key)).add(0.1e-13)
 
     return ee_image.unitScale(low, high).clamp(0, 1).float()
 
@@ -272,11 +322,13 @@ def quintiles(
     highmed = ee.Number(quintiles_dict.get(quintiles_names.get(2)))
     high = ee.Number(quintiles_dict.get(quintiles_names.get(3)))
 
+    # A value of 0 is a real lowest benefit (e.g. no carbon to gain), so only
+    # cells without data stay empty.
     return (
         ee.Image(0)
-        .where(ee_image.gt(0).And(ee_image.lte(low)), 1)
+        .where(ee_image.lte(low), 1)
         .where(ee_image.gt(low).And(ee_image.lte(lowmed)), 2)
         .where(ee_image.gt(lowmed).And(ee_image.lte(highmed)), 3)
         .where(ee_image.gt(highmed).And(ee_image.lte(high)), 4)
         .where(ee_image.gt(high), 5)
-    ).selfMask()
+    ).updateMask(ee_image.mask().gt(0))

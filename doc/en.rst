@@ -107,7 +107,7 @@ Constraint
 Customization
 ^^^^^^^^^^^^^
 
-Constraints, costs and indicators are based on layers provided within the tools. These layers may not cover the AOI selected by the user, or may provide less accurate/up-to-date data than national datasets available. To allow users to improve the quality of the analysis, **se.plan** provides the possiblity of replacing these datasets by any layer available with GEE.
+Constraints, costs and indicators are based on layers provided within the tools. These layers may not cover the AOI selected by the user, or may provide less accurate/up-to-date data than national datasets available. To allow users to improve the quality of the analysis, **se.plan** provides the possiblity of replacing these datasets by any layer available with GEE. Where a constraint layer has no data, including the part of the AOI that the layer does not cover, the tool reads the value 0 and applies the constraint to it. Where a benefit or cost layer has no data, the site cannot be scored; the map and the dashboard show these sites as **No data**.
 
 (See the :ref:`seplan-usage` section for more information on the customization process.)
 
@@ -116,7 +116,7 @@ Output
 
 **se.plan** provides two outputs:
 
--   A map of the restoration suitability index scaled from 1 (low suitability) to 5 (high suitability). This map, generated within the GEE API can be displayed in the app but also exported as a GEE asset or a :code:`.tif` file in your SEPAL folders.
+-   A map of the restoration suitability index scaled from 1 (low suitability) to 5 (high suitability). In the app, the map also shows land removed by the constraints (**Unsuitable land**) and sites without benefit or cost data (**No data**). This map, generated within the GEE API can be displayed in the app but also exported as a GEE asset or a :code:`.tif` file in your SEPAL folders.
 
     .. thumbnail:: https://raw.githubusercontent.com/12rambau/restoration_planning_module/master/doc/img/restoration_map.png
     	:title: The map produced by se.plan showing which areas are best suited for restoration according to the selected costs, benefits and constraints.
@@ -821,9 +821,9 @@ In its current form, **se.plan** includes numerical estimates of four categories
 -   local livelihoods
 -   wood production
 
-Denote these benefits, respectively, by :math:`B_1`, :math:`B_2`, :math:`B_3`, and :math:`B_4`. The data on which the benefit estimates are based have different units. To enable the benefit estimates to be compared with each other, **se.plan** converts them to the same relative scale, which ranges from 1 (low) to 5 (high). The tool includes two indicators each for :math:`B_1` and :math:`B_3`, and a single indicator for :math:`B_2` and :math:`B_4`. We return to this difference in number of indicators below.
+Denote these benefits, respectively, by :math:`B_1`, :math:`B_2`, :math:`B_3`, and :math:`B_4`. The data on which the benefit estimates are based have different units. To enable the benefit estimates to be compared with each other, **se.plan** converts them to the same relative scale, which ranges from 1 (low) to 5 (high), using the quintiles of each indicator over the AOI. A value of 0 is a real low value (for example, no carbon left to gain) and gets 1. A site where an indicator has no data cannot be scored. The tool includes two indicators each for :math:`B_1` and :math:`B_3`, and a single indicator for :math:`B_2` and :math:`B_4`. We return to this difference in number of indicators below.
 
-**se.plan** users rate the relative importance of each benefit on a scale of 1 (low) to 5 (high). The tool treats these ratings as weights and calculates a restoration value index for each site by the weighted-average formula:
+**se.plan** users rate the relative importance of each benefit on a scale of 0 (no importance) to 4 (very important). In the questionnaire, the user rates each indicator; the rating of a benefit is the average of the ratings of its indicators. The tool treats these ratings as weights and calculates a restoration value index for each site by the weighted-average formula:
 
 .. math::
 
@@ -839,7 +839,7 @@ The tool also includes numerical estimates of restoration cost, defined as the s
 
 	Benefit\_cost\_ratio = Restoration\_value\_index / Restoration\_cost.
 
-The benefit-cost ratio in **se.plan** is approximate in several ways. In particular, the tool does not value potential restoration benefits in monetary terms, and it does not calculate the discounted sum of benefits over a multi-year time period that extends into the future; however, **se.plan's** cost estimates account for the future to a greater degree (see :ref:`seplan-appendix-e`). As a final step, the tool converts the benefit–cost ratio across all sites in the user’s AOI to a scale from 1 (low) to 5 (high), reporting this value as the **Restoration suitability index** on the map and dashboard.
+The benefit-cost ratio in **se.plan** is approximate in several ways. In particular, the tool does not value potential restoration benefits in monetary terms, and it does not calculate the discounted sum of benefits over a multi-year time period that extends into the future; however, **se.plan's** cost estimates account for the future to a greater degree (see :ref:`seplan-appendix-e`). As a final step, the tool converts the benefit–cost ratio across all potential restoration sites in the user’s AOI to a scale from 1 (low) to 5 (high), reporting this value as the **Restoration suitability index** on the map and dashboard. The 3rd and 97th percentiles of the ratio over these sites, on the tool’s 1 km grid, set the low and high ends of the scale. The constraints selected by the user are applied after this step, so the score of a site does not change when the user adds or removes a constraint.
 
 As noted above, **se.plan** includes two indicators for benefits :math:`B_1` (biodiversity conservation) and :math:`B_3` (local livelihoods). For :math:`B_1`, the two indicators are the **Biodiversity intactness index** and **Number of endangered species** (denote these two indicators by :math:`B_1a` and :math:`B_1b`). The tool converts each of these indicators to a 1–5 scale and then calculates the **Overall biodiversity benefit**, :math:`B_1`, as their simple average:
 

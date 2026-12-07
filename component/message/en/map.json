@@ -14,7 +14,8 @@
         "legend": {
             "title": "restoration suitability index",
             "class_" : {
-                "nodata" : "Masked out",
+                "nodata" : "Unsuitable land",
+                "missing" : "No data",
                 "vlow" : "1",
                 "low" : "2",
                 "medium" : "3",
@@ -72,7 +73,8 @@
             }
         },
         "error" : {
-            "no_aoi" : "There is not an area of interest defined (AOI). Please, select one before continuing."
+            "no_aoi" : "There is not an area of interest defined (AOI). Please, select one before continuing.",
+            "no_weight" : "No benefit has a weight above 0. Add a benefit, or give at least one benefit a weight above 0."
         }
     },
     "custom_geom" : {

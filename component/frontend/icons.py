@@ -23,6 +23,10 @@ icons = {
         "fa": "fa-solid fa-broom",
         "mdi": "mdi-broom",
     },
+    "scale-balance": {
+        "fa": "fa-solid fa-scale-balanced",
+        "mdi": "mdi-scale-balance",
+    },
     "compare": {
         "fa": "fa-solid fa-scale-unbalanced",
         "mdi": "mdi-compare",

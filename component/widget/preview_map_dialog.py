@@ -18,6 +18,11 @@ from component.widget.buttons import TextBtn
 from component.widget.legend import Legend
 
 
+def no_data_layer(layer: ee.Image, aoi: ee.FeatureCollection) -> ee.Image:
+    """Cells of the AOI where the layer has no data, outside its footprint too."""
+    return ee.Image(1).updateMask(layer.select(0).mask().eq(0)).clip(aoi)
+
+
 class CustomInspectorControl(InspectorControl):
 
     def close_menu(self, *_):
@@ -93,11 +98,22 @@ class PreviewMapDialog(MapDialog):
         else:
             coros.append(asyncio.sleep(0, result=None))
 
-        aoi_id, boundaries, layer_id, base_id = await asyncio.gather(
+        # benefit and cost gaps leave a site unscored; constraints read them as 0
+        if type_ in ["benefit", "cost"]:
+            no_data_vis = {"palette": [cp.SUITABILITY_COLORS[7]]}
+            coros.append(
+                self.gee_interface.get_map_id_async(
+                    no_data_layer(ee_map, aoi), no_data_vis
+                )
+            )
+        else:
+            coros.append(asyncio.sleep(0, result=None))
+
+        aoi_id, boundaries, layer_id, base_id, no_data_id = await asyncio.gather(
             *coros, return_exceptions=True
         )
 
-        return aoi_id, boundaries, layer_id, base_id
+        return aoi_id, boundaries, layer_id, base_id, no_data_id
 
     def show_layer(
         self,
@@ -125,13 +141,17 @@ class PreviewMapDialog(MapDialog):
         self.map_card.loading = True
 
         def maps_callback(_):
-            aoi_map_id, coords, layer_map_id, base_layer_map_id = self._tasks[
-                "maps"
-            ].result
+            aoi_map_id, coords, layer_map_id, base_layer_map_id, no_data_map_id = (
+                self._tasks["maps"].result
+            )
             self.map_.zoom_bounds((*coords[0], *coords[2]))
             self.map_.add_layer(create_layer(aoi_map_id, "AOI"))
             if base_layer_map_id:
                 self.map_.add_layer(create_layer(base_layer_map_id, "Base Layer", True))
+            if no_data_map_id and not isinstance(no_data_map_id, Exception):
+                self.map_.add_layer(
+                    create_layer(no_data_map_id, cm.map.legend.class_.missing, True)
+                )
             self.map_.add_layer(create_layer(layer_map_id, name, True))
 
         self._tasks["maps"] = self.gee_interface.create_task(
@@ -151,6 +171,7 @@ class PreviewMapDialog(MapDialog):
                     "legend",
                     [min_, max_],
                     map_vis["palette"],
+                    items=[(cm.map.legend.class_.missing, cp.SUITABILITY_COLORS[7])],
                 )
                 vis_params = map_vis.copy()
                 vis_params.update(min=min_, max=max_)

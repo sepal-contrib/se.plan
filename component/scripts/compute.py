@@ -12,7 +12,7 @@ import component.parameter.gui_params as param
 from component.message import cm
 from component.parameter.directory import result_dir
 from component.parameter.file_params import layer_list
-from component.scripts.statistics import STATS_SCALE_M
+from component.scripts.statistics import NO_DATA_SCALE_M, STATS_SCALE_M
 from component.types import RecipeStatsDict
 
 logger = logging.getLogger("SEPLAN")
@@ -22,6 +22,7 @@ AGGREGATION_LABEL = {
     "constraint": "coverage",
     "cost": "sum",
     "suitability": "area",
+    "no_data": "share",
 }
 
 VALUE_KEY = {
@@ -35,6 +36,7 @@ THEME_DISPLAY = {
     "constraint": "Constraint",
     "cost": "Cost",
     "suitability": "Suitability",
+    "no_data": "No data",
 }
 
 CSV_COLUMNS = [
@@ -143,6 +145,20 @@ def _build_rows(recipe_name: str, area_stats: dict) -> list:
                 }
             )
 
+        for layer_id, content in (area_data.get("no_data") or {}).items():
+            rows.append(
+                {
+                    "Recipe": recipe_name,
+                    "Area": area_display,
+                    "AOI type": aoi_type,
+                    "Theme": THEME_DISPLAY["no_data"],
+                    "Indicator": _layer_label(layer_id),
+                    "Unit": "% of restoration sites",
+                    "Aggregation": AGGREGATION_LABEL["no_data"],
+                    "Value": _format_value(content.get("percent")),
+                }
+            )
+
         rows.append(
             {
                 "Recipe": recipe_name,
@@ -172,6 +188,7 @@ def _build_metadata(recipe_name: str, area_stats: dict) -> list:
     if sub_regions:
         lines.append("# Sub-regions: " + ", ".join(sub_regions))
     lines.append(f"# Scale (m): {STATS_SCALE_M}")
+    lines.append(f"# No data share scale (m): {NO_DATA_SCALE_M}")
     lines.append(f"# Areas: {len(area_keys)}")
     return lines
 

@@ -1,7 +1,7 @@
 """Test the batched fallback mechanism for statistics computation."""
 
 import asyncio
-from unittest.mock import Mock, AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import ee
 import pytest
@@ -55,6 +55,8 @@ def create_mock_recipe():
         (_img(), "Constraint 2"),
     ]
     mock_seplan.get_constraint_index.return_value = _img()
+    mock_seplan.get_restoration_sites.return_value = None
+    mock_seplan.get_no_data_layers.return_value = []
 
     return mock_recipe
 
@@ -137,3 +139,26 @@ async def test_fallback_on_429_error():
     assert "test_recipe" in result
     assert "Main AOI" in result["test_recipe"]
     assert attempt[0] > 1, "Should have retried after 429 error"
+
+
+@pytest.mark.asyncio
+async def test_no_data_failure_keeps_the_dashboard(monkeypatch):
+    """The no-data note is extra information: its failure must not stop the stats."""
+    from component.scripts import statistics
+
+    no_data_query = object()
+    monkeypatch.setattr(statistics, "get_layers_no_data", lambda *_: no_data_query)
+
+    async def get_info(obj):
+        if obj is no_data_query:
+            raise ee.EEException("Computation timed out.")
+        return {"values": [], "total": 0}
+
+    gee_interface = Mock()
+    gee_interface.get_info_async = AsyncMock(side_effect=get_info)
+
+    result = await statistics._get_summary_statistics_batched(
+        gee_interface, create_mock_recipe(), batch_size=2
+    )
+
+    assert [area["no_data"] for area in result["test_recipe"].values()] == [{}] * 3

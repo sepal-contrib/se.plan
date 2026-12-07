@@ -184,8 +184,10 @@ class ExportMapDialog(BaseDialog):
             ee_asset = asset_to_image(model.assets[idx])
 
             if theme == "benefit":
+                # unmasked raw layer, as in the index: 0 is a real lowest value
                 return quintiles(
-                    ee_asset, self.recipe.seplan.aoi_model.feature_collection
+                    ee.Image(model.assets[idx]).select(0),
+                    self.recipe.seplan.aoi_model.feature_collection,
                 )
 
             elif theme == "constraint":

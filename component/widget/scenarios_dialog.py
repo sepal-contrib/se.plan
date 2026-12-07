@@ -246,10 +246,7 @@ class CompareScenariosDialog(BaseDialog):
         # Get map IDs for both recipes
         map_tasks = [
             self.gee_interface.get_map_id_async(
-                recipe.seplan.get_constraint_index()
-                .unmask(0)
-                .clip(recipe.seplan_aoi.feature_collection),
-                cp.layer_vis,
+                recipe.seplan.get_suitability_map(), cp.suitability_map_vis
             )
             for recipe in recipes
         ]
@@ -277,7 +274,14 @@ class CompareScenariosDialog(BaseDialog):
             for recipe in recipes
         ]
 
-        return await asyncio.gather(*tasks, return_exceptions=True)
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        # set_results expects statistics only: surface the recipe's own message
+        for result in results:
+            if isinstance(result, BaseException):
+                raise result
+
+        return results
 
     def set_stats_content(self, overall_dashboard=None, theme_dashboard=None):
         """Set the content of the statistics dashboard."""

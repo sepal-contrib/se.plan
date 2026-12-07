@@ -1,3 +1,4 @@
+import logging
 from typing import Optional, Union
 
 from sepal_ui import sepalwidgets as sw
@@ -18,11 +19,6 @@ from .constraint_row import ConstraintRow
 from .cost_dialog import CostDialog
 from .cost_row import CostRow
 from .preview_map_dialog import PreviewMapDialog
-import logging
-
-logger = logging.getLogger("SEPLAN")
-
-import logging
 
 logger = logging.getLogger("SEPLAN")
 
@@ -110,7 +106,12 @@ class Table(sw.Layout):
             ],
         )
 
-        self.children = [self.dialog, self.preview_map, self.toolbar, self.table]
+        self.children = [
+            self.dialog,
+            self.preview_map,
+            self.toolbar,
+            self.table,
+        ]
 
         # set rows everytime the feature collection is updated on aoitile
         self.model.observe(lambda *x: self.set_rows(_v="obs"), "updated")
