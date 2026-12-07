@@ -12,7 +12,7 @@ import component.parameter.gui_params as param
 from component.message import cm
 from component.parameter.directory import result_dir
 from component.parameter.file_params import layer_list
-from component.scripts.statistics import STATS_SCALE_M
+from component.scripts.statistics import NO_DATA_SCALE_M, STATS_SCALE_M
 from component.types import RecipeStatsDict
 
 logger = logging.getLogger("SEPLAN")
@@ -188,6 +188,7 @@ def _build_metadata(recipe_name: str, area_stats: dict) -> list:
     if sub_regions:
         lines.append("# Sub-regions: " + ", ".join(sub_regions))
     lines.append(f"# Scale (m): {STATS_SCALE_M}")
+    lines.append(f"# No data share scale (m): {NO_DATA_SCALE_M}")
     lines.append(f"# Areas: {len(area_keys)}")
     return lines
 

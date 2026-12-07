@@ -22,6 +22,10 @@ STATS_SCALE_M = 100
 """Scale (in meters) used by every reduceRegion in this module. The dashboard
 CSV export reads this constant to report the actual computation scale."""
 
+NO_DATA_SCALE_M = 1000
+"""Scale (in meters) of the per-layer no-data shares: the method's ~1 km grid
+is precise enough for a share, at a hundredth of the 100 m cost."""
+
 
 def _reduce_region_aoi(image: ee.Image, aoi, **reduce_kwargs) -> ee.Dictionary:
     """``reduceRegion`` over an AOI without dissolving it.
@@ -356,9 +360,16 @@ async def _get_summary_statistics_batched(
                     f"[BATCHED] Completed constraint batch {i//batch_size + 1} ({len(batch)} items)"
                 )
 
-        aoi_result["no_data"] = await gee_interface.get_info_async(
-            get_layers_no_data(no_data_layers, data["ee_feature"], sites)
-        )
+        try:
+            aoi_result["no_data"] = await gee_interface.get_info_async(
+                get_layers_no_data(no_data_layers, data["ee_feature"], sites)
+            )
+        except Exception as e:
+            error_msg = str(e).lower()
+            if "429" in error_msg or "resource_exhausted" in error_msg:
+                raise
+            logger.error(f"[BATCHED] Failed to compute no-data shares: {e}")
+            aoi_result["no_data"] = {}
 
         result[recipe_name][aoi_name] = aoi_result
         logger.debug(f"[BATCHED] Completed AOI: {aoi_name}")
@@ -394,7 +405,7 @@ def get_layers_no_data(
         flags,
         aoi,
         reducer=ee.Reducer.mean(),
-        scale=STATS_SCALE_M,
+        scale=NO_DATA_SCALE_M,
         maxPixels=1e12,
     )
 

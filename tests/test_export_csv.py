@@ -124,6 +124,7 @@ def test_metadata_header_single_aoi(single_aoi_stats, patch_result_dir):
     assert re.search(r"# Generated: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}", md)
     assert "# Primary AOI: PER_Amazonas" in md
     assert "# Scale (m): 100" in md
+    assert "# No data share scale (m): 1000" in md
     assert "# Areas: 1" in md
     assert not any(line.startswith("# Sub-regions:") for line in metadata)
 
