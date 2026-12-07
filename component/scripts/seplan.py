@@ -58,10 +58,22 @@ class Seplan:
         """Build the benefit/cost ratio, or the benefits alone without a cost layer."""
         aoi = self.aoi_model.feature_collection
         index = self.get_benefit_index(clip=clip)
+        region = self.get_restoration_sites()
+
         # Without a cost layer every cell costs the same: the benefits rank the land.
+        free = None
         if self.get_costs_list():
-            index = index.divide(self.get_total_cost())
-        index = _percentile(index, aoi, region_mask=self.get_restoration_sites())
+            cost = self.get_total_cost()
+            # EE gives x/0 = 0, but a free site has the best ratio: it takes the
+            # top of the scale and stays out of the percentiles.
+            free = cost.eq(0)
+            paid = cost.gt(0).selfMask()
+            region = paid if region is None else paid.updateMask(region)
+            index = index.divide(cost)
+
+        index = _percentile(index, aoi, region_mask=region)
+        if free is not None:
+            index = index.where(free, 1)
 
         return index.clip(aoi) if clip is True else index
 
