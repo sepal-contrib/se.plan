@@ -88,7 +88,7 @@ Forest restoration incurs two broad categories of costs, **opportunity cost** an
 Benefit–cost ratio
 ^^^^^^^^^^^^^^^^^^
 
-**se.plan** calculates an approximate benefit–cost ratio for each site by dividing the restoration value index by the restoration cost and converting the resulting number to a scale from 1 (small ratio) to 5 (large ratio). Sites with a higher ratio are the ones that the tool predicts are more suitable for restoration, subject to additional investigation that draws on other information users have on the sites (see :ref:`seplan-appendix-d` for more information on the generation and interpretation of this ratio). 
+**se.plan** calculates an approximate benefit–cost ratio for each site by dividing the restoration value index by the restoration cost and converting the resulting number to a scale from 1 (small ratio) to 5 (large ratio). If the user removes all the cost layers, the tool uses the restoration value index alone. Sites with a higher ratio are the ones that the tool predicts are more suitable for restoration, subject to additional investigation that draws on other information users have on the sites (see :ref:`seplan-appendix-d` for more information on the generation and interpretation of this ratio). 
 
 A key limitation is that the ratio does not account for interdependencies across sites related to either benefits, such as the impact of habitat scale on species extinction risk, or costs, such as scale economies in planting trees. This limitation stems from the tool’s treatment of each potential restoration site as an independent restoration planning unit.
 
@@ -294,6 +294,8 @@ Select costs
 ************
 
 Users can customize the layers that will be used as **Costs** in the weighted sum approach by going to the third tab of the questionnaire pane (**Costs**) and selecting the :icon:`fa-solid fa-pencil` to open the modification dialog interface (the editing pop-up pane is the same as the one presented in the previous section).
+
+Costs are optional. You can remove a cost layer, for example when it has no data in your AOI and you do not have a replacement. Without a cost layer, every site has the same cost, so the **Restoration suitability index** ranks the sites by their benefits only.
 
 .. image:: https://raw.githubusercontent.com/12rambau/restoration_planning_module/master/doc/img/costs.png
     :alt: indicators

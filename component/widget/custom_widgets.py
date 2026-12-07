@@ -162,31 +162,45 @@ class TableIcon(sw.Icon):
         )
 
 
-def weight_note() -> sw.Html:
-    """Toolbar note on how benefit weights work: a bold rule and its details."""
+def toolbar_note(icon_name: str, title: str, text: str) -> sw.Html:
+    """Toolbar note: an icon, a bold rule and its details."""
     return sw.Html(
         tag="div",
         class_="d-flex align-start mr-4",
         style_="max-width: 70%;",
         children=[
-            v.Icon(children=[icon("scale-balance")], color="info", class_="mr-3 mt-1"),
+            v.Icon(children=[icon(icon_name)], color="info", class_="mr-3 mt-1"),
             sw.Html(
                 tag="div",
                 children=[
-                    sw.Html(
-                        tag="div",
-                        class_="text-subtitle-2",
-                        children=[cm.benefit.table.weight_note_title],
-                    ),
+                    sw.Html(tag="div", class_="text-subtitle-2", children=[title]),
                     sw.Html(
                         tag="div",
                         class_="text-caption",
                         style_="line-height: 1.4;",
-                        children=[cm.benefit.table.weight_note],
+                        children=[text],
                     ),
                 ],
             ),
         ],
+    )
+
+
+def weight_note() -> sw.Html:
+    """Toolbar note on how benefit weights work."""
+    return toolbar_note(
+        "scale-balance",
+        cm.benefit.table.weight_note_title,
+        cm.benefit.table.weight_note,
+    )
+
+
+def optional_cost_note() -> sw.Html:
+    """Toolbar note that costs are optional."""
+    return toolbar_note(
+        "help-circle",
+        cm.cost.table.optional_note_title,
+        cm.cost.table.optional_note,
     )
 
 
@@ -227,6 +241,10 @@ class ToolBar(sw.Toolbar):
             self.height = "auto"
             self.class_ = "py-2"
             children = [weight_note(), *children, ExpressionBtn(model)]
+        elif isinstance(model, CostModel):
+            self.height = "auto"
+            self.class_ = "py-2"
+            children = [optional_cost_note(), *children]
 
         self.children = children + [
             sw.Divider(vertical=True, class_="ml-1 mr-2"),

@@ -55,11 +55,12 @@ class Seplan:
         return index.clip(aoi) if clip is True else index
 
     def get_benefit_cost_index(self, clip: bool = True) -> ee.Image:
-        """Build the benefit/cost ratio."""
-        # This is 'benefit/cost ratio'
-
+        """Build the benefit/cost ratio, or the benefits alone without a cost layer."""
         aoi = self.aoi_model.feature_collection
-        index = self.get_benefit_index(clip=clip).divide(self.get_total_cost())
+        index = self.get_benefit_index(clip=clip)
+        # Without a cost layer every cell costs the same: the benefits rank the land.
+        if self.get_costs_list():
+            index = index.divide(self.get_total_cost())
         index = _percentile(index, aoi, region_mask=self.get_restoration_sites())
 
         return index.clip(aoi) if clip is True else index

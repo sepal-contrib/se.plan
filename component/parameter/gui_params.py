@@ -44,7 +44,7 @@ custom_geom_table_headers = {
 mandatory_layers = {
     "benefit": [],
     "constraint": ["treecover_with_potential"],
-    "cost": ["opportunity_cost", "implementation_cost"],
+    "cost": [],
 }
 
 

@@ -100,6 +100,9 @@ class ThemeDashboard(sw.Card):
                     (recipe_name, layer_data, values, colors)
                 )
 
+            if not recipe.seplan.cost_model.ids:
+                continue
+
             # Each of the series has to be one of the costs in the cost model
             layers_data, aoi_names, values, colors, series_names = [], [], [], [], []
             for layer_id in recipe.seplan.cost_model.ids:
@@ -150,12 +153,17 @@ class ThemeDashboard(sw.Card):
 
     def get_cost_panels(self, cost_charts: CostChartData):
         """Get the cost panels for the dashboard."""
+        cost = v.Html(tag="h2", children=[cm.theme.cost.capitalize()])
+        cost_header = v.ExpansionPanelHeader(children=[cost])
+
+        if not cost_charts["cost_layers"]:
+            no_layer = v.Html(tag="p", children=[cm.cost.no_layer])
+            cost_content = v.ExpansionPanelContent(children=[no_layer])
+            return v.ExpansionPanel(children=[cost_header, cost_content])
+
         layer_data = cost_charts["cost_layers"][0][1]
         recipe_names = [recipe_name for recipe_name, _, _ in cost_charts["cost_layers"]]
-
-        cost = v.Html(tag="h2", children=[cm.theme.cost.capitalize()])
         cost_txt = sw.Markdown("  \n".join(cm.dashboard.theme.cost.description))
-        cost_header = v.ExpansionPanelHeader(children=[cost])
 
         cost_panels = [
             LayerFull(

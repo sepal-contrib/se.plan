@@ -85,8 +85,11 @@
             "header": {
                 "action": "Action",
                 "indicator": "Indicator"
-            }
-        }
+            },
+            "optional_note_title": "Costs are optional",
+            "optional_note": "The index divides the benefits by the total cost. Without a cost layer, the index ranks the land by benefits only."
+        },
+        "no_layer": "There is no cost layer, so the index ranks the land by benefits only."
     },
     "dialog" : {
         "btn" : {
