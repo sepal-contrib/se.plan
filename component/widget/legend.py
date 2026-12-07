@@ -1,6 +1,6 @@
 import random
 import string
-from typing import List, Literal
+from typing import List, Literal, Optional, Tuple
 
 import sepal_ui.sepalwidgets as sw
 from ipyleaflet import WidgetControl
@@ -29,6 +29,7 @@ class Legend(WidgetControl):
         self.labels_div = sw.Html(
             tag="div", class_=f"seplan-legend__labels_{self.id_}"
         )
+        self.items_div = sw.Html(tag="div", class_=f"seplan-legend__items_{self.id_}")
 
         self.style = sw.Html(tag="style")
 
@@ -41,7 +42,13 @@ class Legend(WidgetControl):
                 f"seplan-legend seplan-legend_{self.id_} "
                 f"seplan-legend-anchor-{self.id_}"
             ),
-            children=[self.style, self.title_div, self.bar_div, self.labels_div],
+            children=[
+                self.style,
+                self.title_div,
+                self.bar_div,
+                self.labels_div,
+                self.items_div,
+            ],
         )
 
         super().__init__(
@@ -58,7 +65,9 @@ class Legend(WidgetControl):
         title: str,
         names: List[str],
         colors: List[str],
+        items: Optional[List[Tuple[str, str]]] = None,
     ):
+        """Draw the bar with its labels, then one swatch per (label, color) item."""
         names = [str(name) for name in names]
         gradient_css = get_color_css(type_, colors)
 
@@ -109,12 +118,36 @@ class Legend(WidgetControl):
         .seplan-legend__labels_{self.id_} > span {{
             white-space: nowrap;
         }}
+
+        .seplan-legend__items_{self.id_} {{
+            display: flex;
+            gap: 10px;
+            font-size: 11px;
+            opacity: 0.85;
+            line-height: 1.2;
+        }}
         """
 
         self.title_div.children = [title]
         self.bar_div.children = []
         self.labels_div.children = [
             sw.Html(tag="span", children=[name]) for name in names
+        ]
+        self.items_div.children = [
+            sw.Html(
+                tag="span",
+                children=[
+                    sw.Html(
+                        tag="span",
+                        style_=(
+                            f"display: inline-block; width: 10px; height: 10px; "
+                            f"margin-right: 4px; border-radius: 2px; background: {color};"
+                        ),
+                    ),
+                    label,
+                ],
+            )
+            for label, color in items or []
         ]
         self.style.children = [style]
 

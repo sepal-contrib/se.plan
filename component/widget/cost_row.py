@@ -1,13 +1,13 @@
+import ee
 import pandas as pd
-from component.frontend.icons import icon
 from sepal_ui import sepalwidgets as sw
 from sepal_ui.scripts import decorator as sd
 
 from component import parameter as cp
+from component.frontend.icons import icon
 from component.message import cm
 from component.model import CostModel
 from component.model.aoi_model import SeplanAoi
-from component.scripts.seplan import asset_to_image
 from component.widget import custom_widgets as cw
 from component.widget.alert_state import Alert
 from component.widget.cost_dialog import CostDialog
@@ -69,7 +69,8 @@ class CostRow(sw.Html):
     @sd.catch_errors()
     def on_show_map(self, *_):
         """Mask constraint with map values and add it to the map."""
-        ee_image = asset_to_image(self.asset)
+        # not self-masked: a cost of 0 is a real value, and gaps show as No data
+        ee_image = ee.Image(self.asset).select(0)
         self.preview_map.show_layer(
             ee_image, "benefit", self.name, self.aoi_model.feature_collection
         )
