@@ -1,39 +1,29 @@
+import logging
 from pathlib import Path
 from typing import Literal, Union
 
-from component.frontend.icons import icon
-from component.model.recipe import Recipe
-from component.scripts import validation
-from component.widget.base_dialog import BaseDialog
-from component.widget.expression import ExpressionBtn
+import ipyvuetify as v
 import sepal_ui.sepalwidgets as sw
 from sepal_ui.scripts import decorator as sd
 from sepal_ui.scripts.sepal_client import SepalClient
-from sepal_ui.sepalwidgets.btn import TaskButton
-
-from component import widget as cw
-
-
-from sepal_ui.frontend.styles import get_theme
-from traitlets import Bool, Dict, Int, Unicode, directional_link, link, observe
+from sepal_ui.sepalwidgets.file_input import FileInput as FileInputElement
 from sepal_ui.sepalwidgets.widget import Markdown
-import ipyvuetify as v
-import component.parameter as cp
+from traitlets import Bool, Dict, Int, Unicode, directional_link, link
 
-
+from component.frontend.icons import icon
 from component.message import cm
 from component.model import BenefitModel, ConstraintModel, CostModel, SeplanAoi
-from component.scripts.seplan import Seplan
+from component.model.recipe import Recipe
+from component.scripts import validation
 from component.widget.alert_state import Alert, AlertDialog
-from component.widget.preview_theme_btn import PreviewThemeBtn
+from component.widget.base_dialog import BaseDialog
 from component.widget.buttons import DrawMenuBtn, IconBtn, TextBtn
+from component.widget.expression import ExpressionBtn
+from component.widget.preview_theme_btn import PreviewThemeBtn
 
 from .benefit_dialog import BenefitDialog
 from .constraint_dialog import ConstraintDialog
 from .cost_dialog import CostDialog
-
-from sepal_ui.sepalwidgets.file_input import FileInput as FileInputElement
-import logging
 
 logger = logging.getLogger("SEPLAN")
 
@@ -128,7 +118,6 @@ class RecipeInput(sw.Layout):
 
     def validate_input(self, change):
         """Validate the recipe file."""
-
         if not change["new"]:
             logger.debug("validating recipe: no file selected")
             self.load_recipe_path = None
@@ -148,7 +137,6 @@ class RecipeInput(sw.Layout):
 
     def view_event(self, *_):
         """View the recipe in a dialog."""
-
         if not self.load_recipe_path:
             return
 
@@ -172,6 +160,34 @@ class TableIcon(sw.Icon):
             style_="font: var(--fa-font-solid);",
             **kwargs,
         )
+
+
+def weight_note() -> sw.Html:
+    """Toolbar note on how benefit weights work: a bold rule and its details."""
+    return sw.Html(
+        tag="div",
+        class_="d-flex align-start mr-4",
+        style_="max-width: 70%;",
+        children=[
+            v.Icon(children=[icon("scale-balance")], color="info", class_="mr-3 mt-1"),
+            sw.Html(
+                tag="div",
+                children=[
+                    sw.Html(
+                        tag="div",
+                        class_="text-subtitle-2",
+                        children=[cm.benefit.table.weight_note_title],
+                    ),
+                    sw.Html(
+                        tag="div",
+                        class_="text-caption",
+                        style_="line-height: 1.4;",
+                        children=[cm.benefit.table.weight_note],
+                    ),
+                ],
+            ),
+        ],
+    )
 
 
 class ToolBar(sw.Toolbar):
@@ -207,7 +223,10 @@ class ToolBar(sw.Toolbar):
         children = [sw.Spacer(), preview_theme_map_btn]
 
         if isinstance(model, BenefitModel):
-            children.append(ExpressionBtn(model))
+            # the note is long: let the toolbar grow to fit it
+            self.height = "auto"
+            self.class_ = "py-2"
+            children = [weight_note(), *children, ExpressionBtn(model)]
 
         self.children = children + [
             sw.Divider(vertical=True, class_="ml-1 mr-2"),
@@ -274,7 +293,6 @@ class CustomDrawerItem(sw.DrawerItem):
 
     def callback(self, *args) -> None:
         """Callback to be executed when the item is clicked."""
-
         self.resize_trigger.resize()
 
     def add_notif(self, change: dict) -> None:
@@ -356,7 +374,6 @@ class CustomAppBar(sw.AppBar):
         self, element: Literal["recipe_name", "new_changes"], value: str = ""
     ) -> None:
         """Update the recipe name and state in the app bar."""
-
         self.recipe_holder.show()
 
         if not value:
@@ -387,7 +404,6 @@ class CustomApp(sw.App):
 
     def update_recipe_state(self, change):
         """Update the recipe state in the app bar."""
-
         # logger.debug(f"Updating recipe state: {change}")
 
         if not change["new"]:
@@ -402,7 +418,6 @@ class CustomApp(sw.App):
 
     def close_all_dialogs(self, *args):
         """Close all dialogs in the app."""
-
         dialogs = self.get_children(klass=BaseDialog)
         alert_dialogs = self.get_children(klass=AlertDialog)
         for dialog in dialogs + alert_dialogs:
@@ -418,7 +433,6 @@ class CustomTileAbout(sw.Layout):
         Args:
             pathname: the path to the .md file
         """
-
         text = Path(pathname).read_text()
 
         # Search any url in the text and look for the dark/light theme

@@ -23,7 +23,8 @@
                 "important": "Important",
                 "very_important": "Very important"
             },
-            "weight_note": "Weights apply per benefit. The tool averages the weights of the indicators of a benefit, and the indicators of a benefit count equally. A weight of 0 does not remove an indicator: to remove it, delete it."
+            "weight_note_title": "Weights apply per benefit",
+            "weight_note": "A benefit's weight is the average of its indicators' weights, and its indicators count equally. A weight of 0 does not remove an indicator: delete it to remove it."
         }
     },
     "constraint": {

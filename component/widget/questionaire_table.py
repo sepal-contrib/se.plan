@@ -6,7 +6,6 @@ from sepal_ui.scripts import decorator as sd
 from sepal_ui.scripts.gee_interface import GEEInterface
 
 import component.parameter as cp
-from component.message import cm
 from component.model import BenefitModel, ConstraintModel, CostModel
 from component.model.aoi_model import SeplanAoi
 from component.widget import custom_widgets as cw
@@ -107,21 +106,10 @@ class Table(sw.Layout):
             ],
         )
 
-        note = []
-        if self.type_ == "benefit":
-            note = [
-                sw.Html(
-                    tag="div",
-                    class_="text-caption mt-2",
-                    children=[cm.benefit.table.weight_note],
-                )
-            ]
-
         self.children = [
             self.dialog,
             self.preview_map,
             self.toolbar,
-            *note,
             self.table,
         ]
 
