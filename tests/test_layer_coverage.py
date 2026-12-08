@@ -111,6 +111,17 @@ async def test_check_stops_when_no_site_has_data_in_every_layer():
         await check_coverage_async(GEE, seplan)
 
 
+async def test_check_does_not_stop_on_a_strip_finer_than_the_coarse_grid():
+    # the layers overlap on a 330 m strip that falls between two 1 km cell centres
+    lon = ee.Image.pixelLonLat().select("longitude")
+    west = FULL.updateMask(lon.lt(1.006))
+    east = FULL.updateMask(lon.gt(1.003))
+    layers = [(west, "west", "West"), (east, "east", "East")]
+    assert get_layers_coverage(layers, AOI, None).getInfo()["all"] == 0
+
+    await check_coverage_async(GEE, _seplan(layers))
+
+
 async def test_check_names_only_the_sites_layer_when_it_has_no_data():
     seplan = _seplan(
         [(FULL, "carbon", "Carbon")],

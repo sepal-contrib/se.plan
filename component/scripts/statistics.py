@@ -27,6 +27,10 @@ NO_DATA_SCALE_M = 1000
 """Scale (in meters) of the per-layer no-data shares: the method's ~1 km grid
 is precise enough for a share, at a hundredth of the 100 m cost."""
 
+CONFIRM_MAX_PIXELS = 1e9
+"""Pixel budget of the 100 m check that confirms a stop: past it (areas over
+about 10 million km²), Earth Engine coarsens the grid."""
+
 
 def _reduce_region_aoi(image: ee.Image, aoi, **reduce_kwargs) -> ee.Dictionary:
     """``reduceRegion`` over an AOI without dissolving it.
@@ -438,6 +442,8 @@ def get_layers_coverage(
     layers: List[Tuple[ee.Image, str, str]],
     aoi,
     sites: Optional[ee.Image],
+    scale: int = NO_DATA_SCALE_M,
+    max_pixels: float = 1e7,
 ) -> ee.Dictionary:
     """Share (0-1) of the AOI's restoration sites where the layers have data.
 
@@ -465,9 +471,9 @@ def get_layers_coverage(
         flags,
         aoi,
         reducer=ee.Reducer.mean(),
-        scale=NO_DATA_SCALE_M,
+        scale=scale,
         bestEffort=True,
-        maxPixels=1e7,
+        maxPixels=max_pixels,
     )
 
     return ee.Dictionary(
@@ -479,6 +485,16 @@ def get_layers_coverage(
             "all": shares.get("all"),
         }
     )
+
+
+def _has_zero_coverage(coverage: dict) -> bool:
+    """Whether a coverage result would stop the computation."""
+    shares = [
+        *coverage["sites"]["layers"].values(),
+        *coverage["index"]["layers"].values(),
+        coverage["index"].get("all"),
+    ]
+    return any(share == 0 for share in shares)
 
 
 async def check_coverage_async(gee_interface: GEEInterface, seplan) -> Optional[str]:
@@ -506,16 +522,29 @@ async def check_coverage_async(gee_interface: GEEInterface, seplan) -> Optional[
     if not sites_layers and not index_layers:
         return None
 
-    coverage = await gee_interface.get_info_async(
-        ee.Dictionary(
-            {
-                "sites": get_layers_coverage(sites_layers, aoi, None),
-                "index": get_layers_coverage(
-                    index_layers, aoi, seplan.get_restoration_sites()
-                ),
-            }
+    def request(scale: int, max_pixels: float):
+        return gee_interface.get_info_async(
+            ee.Dictionary(
+                {
+                    "sites": get_layers_coverage(
+                        sites_layers, aoi, None, scale, max_pixels
+                    ),
+                    "index": get_layers_coverage(
+                        index_layers,
+                        aoi,
+                        seplan.get_restoration_sites(),
+                        scale,
+                        max_pixels,
+                    ),
+                }
+            )
         )
-    )
+
+    coverage = await request(NO_DATA_SCALE_M, 1e7)
+    if _has_zero_coverage(coverage):
+        # Data thinner than the coarse grid can fall between its cell centres:
+        # confirm a stop on the grid of the statistics.
+        coverage = await request(STATS_SCALE_M, CONFIRM_MAX_PIXELS)
 
     sites_shares = coverage["sites"]["layers"]
     empty = [n for _, i, n in sites_layers if sites_shares.get(i) == 0]
