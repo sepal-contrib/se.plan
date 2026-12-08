@@ -13,7 +13,7 @@ from component.widget.alert_state import Alert
 from component.widget.preview_theme_btn import PreviewThemeBtn
 
 from .benefit_dialog import BenefitDialog
-from .benefit_row import BenefitRow
+from .benefit_row import BenefitRow, benefit_tag_css
 from .constraint_dialog import ConstraintDialog
 from .constraint_row import ConstraintRow
 from .cost_dialog import CostDialog
@@ -120,7 +120,7 @@ class Table(sw.Layout):
             self.preview_map,
             self.toolbar,
             self.table,
-            sw.Html(tag="style", children=[ROW_HOVER_CSS]),
+            sw.Html(tag="style", children=[ROW_HOVER_CSS + benefit_tag_css()]),
         ]
 
         # set rows everytime the feature collection is updated on aoitile

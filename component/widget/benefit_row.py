@@ -162,10 +162,23 @@ class BenefitRow(sw.Html):
 
 def benefit_tag(theme: str) -> v.Chip:
     """Coloured tag of a benefit group: indicators with the same tag are computed together."""
+    # coloured by benefit_tag_css(): a chip's color prop is the same in both themes
     return v.Chip(
         small=True,
         label=True,
-        dark=True,
-        color=cp.benefit_theme_colors.get(theme, "#757575"),
+        class_=f"seplan-tag seplan-tag--{theme}",
         children=[cm.subtheme[theme]],
+    )
+
+
+def benefit_tag_css() -> str:
+    """Tag colours per benefit group and theme.
+
+    Four classes outrank Vuetify's own chip background rule (three).
+    """
+    return "\n".join(
+        f".v-chip.seplan-tag.theme--{ui_theme}.seplan-tag--{theme} "
+        f"{{ background: {background}; color: {text}; }}"
+        for theme, colours in cp.benefit_tag_colors.items()
+        for ui_theme, (background, text) in colours.items()
     )

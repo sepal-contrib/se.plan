@@ -71,11 +71,11 @@ PLOT_COLORS = {
     "implementation_cost": {"light": "#2196F3", "dark": "#2196F3"},
 }
 
-benefit_theme_colors = {
-    "carbon_seq": "#5f7380",
-    "local": "#9a6a4a",
-    "wood": "#7d6a5c",
-    "bii": "#557a5f",
-    "custom": "#6f6a92",
+benefit_tag_colors = {
+    "carbon_seq": {"light": ("#cfdfeb", "#24404f"), "dark": ("#5f7380", "#ffffff")},
+    "local": {"light": ("#f2d2d2", "#7a2f33"), "dark": ("#a0565a", "#ffffff")},
+    "wood": {"light": ("#ecdcae", "#55420c"), "dark": ("#7f6c2c", "#ffffff")},
+    "bii": {"light": ("#cfe8d5", "#2b5235"), "dark": ("#557a5f", "#ffffff")},
+    "custom": {"light": ("#e0d4f2", "#443d6e"), "dark": ("#6f6a92", "#ffffff")},
 }
-"""Tag colour of each benefit group in the questionnaire (white text on it)."""
+"""(background, text) of each benefit group's tag in the light and dark themes."""
