@@ -72,10 +72,10 @@ PLOT_COLORS = {
 }
 
 benefit_theme_colors = {
-    "carbon_seq": "#455a64",
-    "local": "#e65100",
-    "wood": "#6d4c41",
-    "bii": "#2e7d32",
-    "custom": "#5e35b1",
+    "carbon_seq": "#5f7380",
+    "local": "#9a6a4a",
+    "wood": "#7d6a5c",
+    "bii": "#557a5f",
+    "custom": "#6f6a92",
 }
 """Tag colour of each benefit group in the questionnaire (white text on it)."""

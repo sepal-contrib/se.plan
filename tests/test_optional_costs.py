@@ -62,10 +62,7 @@ def test_cost_toolbar_says_costs_are_optional():
 
     table = Table(gee_interface=None, model=CostModel(), aoi_model=None)
 
-    texts = _texts(table.toolbar)
-
-    assert cm.cost.table.optional_note_title in texts
-    assert cm.cost.table.optional_note in texts
+    assert f"* {cm.cost.table.optional_note}" in _texts(table.toolbar)
 
 
 def test_cost_preview_without_cost_layers_says_so():

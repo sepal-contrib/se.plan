@@ -162,46 +162,24 @@ class TableIcon(sw.Icon):
         )
 
 
-def toolbar_note(icon_name: str, title: str, text: str) -> sw.Html:
-    """Toolbar note: an icon, a bold rule and its details."""
+def toolbar_note(text: str) -> sw.Html:
+    """One footnote line in a table toolbar."""
     return sw.Html(
         tag="div",
-        class_="d-flex align-start mr-4",
-        style_="max-width: 70%;",
-        children=[
-            v.Icon(children=[icon(icon_name)], color="info", class_="mr-3 mt-1"),
-            sw.Html(
-                tag="div",
-                children=[
-                    sw.Html(tag="div", class_="text-subtitle-2", children=[title]),
-                    sw.Html(
-                        tag="div",
-                        class_="text-caption",
-                        style_="line-height: 1.4;",
-                        children=[text],
-                    ),
-                ],
-            ),
-        ],
+        class_="text-caption mr-4",
+        style_="max-width: 70%; line-height: 1.4;",
+        children=[f"* {text}"],
     )
 
 
-def weight_note() -> sw.Html:
-    """Toolbar note on how benefit weights work."""
-    return toolbar_note(
-        "scale-balance",
-        cm.benefit.table.weight_note_title,
-        cm.benefit.table.weight_note,
-    )
+def group_note() -> sw.Html:
+    """Footnote on the benefit tags: indicators with one tag form one benefit."""
+    return toolbar_note(cm.benefit.table.group_note)
 
 
 def optional_cost_note() -> sw.Html:
-    """Toolbar note that costs are optional."""
-    return toolbar_note(
-        "help-circle",
-        cm.cost.table.optional_note_title,
-        cm.cost.table.optional_note,
-    )
+    """Footnote that costs are optional."""
+    return toolbar_note(cm.cost.table.optional_note)
 
 
 class ToolBar(sw.Toolbar):
@@ -237,10 +215,10 @@ class ToolBar(sw.Toolbar):
         children = [sw.Spacer(), preview_theme_map_btn]
 
         if isinstance(model, BenefitModel):
-            # the note is long: let the toolbar grow to fit it
+            # the note can wrap on narrow screens: let the toolbar grow to fit it
             self.height = "auto"
             self.class_ = "py-2"
-            children = [weight_note(), *children, ExpressionBtn(model)]
+            children = [group_note(), *children, ExpressionBtn(model)]
         elif isinstance(model, CostModel):
             self.height = "auto"
             self.class_ = "py-2"

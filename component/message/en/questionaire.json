@@ -15,7 +15,7 @@
         "table": {
             "header": {
                 "action": "Action",
-                "theme": "Benefit",
+                "theme": "Benefit *",
                 "indicator": "Indicator",
                 "no_importance": "No importance",
                 "low_importance": "Low importance",
@@ -23,9 +23,7 @@
                 "important": "Important",
                 "very_important": "Very important"
             },
-            "weight_note_title": "Weights apply per benefit",
-            "weight_note": "Indicators with the same tag form one benefit. A benefit's weight is the average of its indicators' weights, and its indicators count equally. A weight of 0 does not remove an indicator: delete it to remove it.",
-            "group_tooltip": "Indicators with this tag are computed together as one benefit: their classes are averaged, and so are their weights."
+            "group_note": "Indicators with the same tag form one benefit: their classes and weights are averaged, so a weight of 0 does not remove an indicator."
         }
     },
     "constraint": {
@@ -89,8 +87,7 @@
                 "action": "Action",
                 "indicator": "Indicator"
             },
-            "optional_note_title": "Costs are optional",
-            "optional_note": "The index divides the benefits by the total cost. Without a cost layer, the index ranks the land by benefits only."
+            "optional_note": "Costs are optional: without a cost layer, the index ranks the land by benefits only."
         },
         "no_layer": "There is no cost layer, so the index ranks the land by benefits only.",
         "no_layer_in": "These scenarios have no cost layer, so their index ranks the land by benefits only: {}."

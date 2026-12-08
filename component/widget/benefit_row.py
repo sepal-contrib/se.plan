@@ -49,7 +49,7 @@ class BenefitRow(sw.Html):
         self.delete_btn = cw.TableIcon(icon("close"), self.layer_id)
         self.show_map_btn = cw.TableIcon(icon("map"), self.layer_id)
         self.edit_btn.class_list.add("mr-2")
-        self.delete_btn.class_list.add("mr-2")
+        self.show_map_btn.class_list.add("mr-2")
 
         self.delete_btn.on_event("click", self.on_delete)
         self.edit_btn.on_event("click", self.on_edit)
@@ -160,19 +160,12 @@ class BenefitRow(sw.Html):
         self.dialog.open_dialog(type_="edit")
 
 
-def benefit_tag(theme: str) -> v.Tooltip:
+def benefit_tag(theme: str) -> v.Chip:
     """Coloured tag of a benefit group: indicators with the same tag are computed together."""
-    chip = v.Chip(
+    return v.Chip(
         small=True,
         label=True,
         dark=True,
         color=cp.benefit_theme_colors.get(theme, "#757575"),
         children=[cm.subtheme[theme]],
-        v_on="tooltip.on",
-    )
-    return v.Tooltip(
-        bottom=True,
-        max_width=320,
-        v_slots=[{"name": "activator", "variable": "tooltip", "children": chip}],
-        children=[cm.benefit.table.group_tooltip],
     )
