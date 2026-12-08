@@ -1,3 +1,9 @@
+## 2.2.1 (2026-12-08)
+
+### Fix
+
+- give the benefit tags light colours in the light theme
+
 ## 2.2.0 (2026-12-08)
 
 ### Feat
