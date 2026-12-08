@@ -6,6 +6,7 @@ import ee
 
 from component import parameter as cp
 from component.scripts.seplan import add_no_data_class
+from component.widget.alert_state import Alert
 from component.widget.seplan_legend import suitability_legend
 
 LONGITUDE = ee.Image.pixelLonLat().select("longitude")
@@ -48,9 +49,14 @@ def test_legend_names_unsuitable_land_and_no_data():
     }
 
 
-async def test_dashboard_draws_the_final_map_with_no_data():
+async def test_dashboard_draws_the_final_map_with_no_data(monkeypatch):
+    from component.tile import dashboard_components
     from component.tile.dashboard_components import MapComputeComponent
 
+    async def full_coverage(*_):
+        return None
+
+    monkeypatch.setattr(dashboard_components, "check_coverage_async", full_coverage)
     drawn = []
 
     async def get_map_id_async(image, vis):
@@ -82,9 +88,14 @@ async def test_dashboard_draws_the_final_map_with_no_data():
     assert drawn[-1] == ("final map", cp.suitability_map_vis)
 
 
-async def test_scenario_maps_draw_the_final_map_with_no_data():
+async def test_scenario_maps_draw_the_final_map_with_no_data(monkeypatch):
+    from component.widget import scenarios_dialog
     from component.widget.scenarios_dialog import CompareScenariosDialog
 
+    async def full_coverage(*_):
+        return None
+
+    monkeypatch.setattr(scenarios_dialog, "check_coverage_async", full_coverage)
     drawn = []
 
     async def get_map_id_async(image, vis):
@@ -102,7 +113,8 @@ async def test_scenario_maps_draw_the_final_map_with_no_data():
     dialog = SimpleNamespace(
         gee_interface=SimpleNamespace(
             get_map_id_async=get_map_id_async, get_info_async=get_info_async
-        )
+        ),
+        alert=Alert(),
     )
 
     await CompareScenariosDialog.get_maps(dialog, [recipe])

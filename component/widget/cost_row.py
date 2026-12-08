@@ -51,7 +51,7 @@ class CostRow(sw.Html):
         self.show_map_btn = cw.TableIcon(icon("map"), self.layer_id)
 
         self.edit_btn.class_list.add("mr-2")
-        self.delete_btn.class_list.add("mr-2")
+        self.show_map_btn.class_list.add("mr-2")
 
         self.delete_btn.on_event("click", self.on_delete)
         self.edit_btn.on_event("click", self.on_edit)

@@ -55,12 +55,30 @@ class Seplan:
         return index.clip(aoi) if clip is True else index
 
     def get_benefit_cost_index(self, clip: bool = True) -> ee.Image:
-        """Build the benefit/cost ratio."""
-        # This is 'benefit/cost ratio'
-
+        """Build the benefit/cost ratio, or the benefits alone without a cost layer."""
         aoi = self.aoi_model.feature_collection
-        index = self.get_benefit_index(clip=clip).divide(self.get_total_cost())
-        index = _percentile(index, aoi, region_mask=self.get_restoration_sites())
+        benefit = self.get_benefit_index(clip=clip)
+        index = benefit
+        region = self.get_restoration_sites()
+
+        # Without a cost layer every cell costs the same: the benefits rank the land.
+        free = None
+        if self.get_costs_list():
+            cost = self.get_total_cost()
+            # EE gives x/0 = 0, but a free site (or one where restoration pays)
+            # has the best ratio: it stays out of the percentiles and takes the
+            # top class, ranked inside it by its benefits.
+            free = cost.lte(0)
+            paid = cost.gt(0).selfMask()
+            region = paid if region is None else paid.updateMask(region)
+            index = index.divide(cost)
+
+        index = _percentile(index, aoi, region_mask=region)
+        if free is not None:
+            # The benefit index is a weighted mean of classes 1-5, and 0.875
+            # is where the dashboard's rounding starts class 5 (4.5 on 1-5).
+            top_class = benefit.unitScale(1, 5).multiply(0.125).add(0.875)
+            index = index.where(free, top_class)
 
         return index.clip(aoi) if clip is True else index
 
@@ -118,6 +136,23 @@ class Seplan:
                 if layer_id not in cp.mandatory_layers["constraint"]:
                     layers.append((ee.Image(asset), layer_id, name))
         return layers
+
+    def get_index_layers(self) -> List[Tuple[ee.Image, str, str]]:
+        """Return (raw image, layer id, name) of every benefit and cost."""
+        return [
+            (ee.Image(asset), layer_id, name)
+            for model in (self.benefit_model, self.cost_model)
+            for asset, layer_id, name in zip(model.assets, model.ids, model.names)
+        ]
+
+    def get_sites_layers(self) -> List[Tuple[ee.Image, str, str]]:
+        """Return (raw image, layer id, name) of the mandatory constraints that set the sites."""
+        model = self.constraint_model
+        return [
+            (ee.Image(asset), layer_id, name)
+            for asset, layer_id, name in zip(model.assets, model.ids, model.names)
+            if layer_id in cp.mandatory_layers["constraint"]
+        ]
 
     def get_benefits_list(self) -> List[Tuple[ee.Image, str]]:
         """Returns a list of named ee_image benefits from user input."""
@@ -234,8 +269,12 @@ def _percentile(
         no_cells = ee.Algorithms.IsEqual(in_region.get(low_key), None)
         percents = ee.Dictionary(ee.Algorithms.If(no_cells, percents, in_region))
 
-    low = ee.Number(percents.get(low_key))
-    high = ee.Number(percents.get(high_key)).add(0.1e-13)
+    # No value on the AOI's grid, e.g. when the benefit and cost layers have
+    # data on different sites only: any scale will do, as the image is masked.
+    no_value = ee.Algorithms.IsEqual(percents.get(low_key), None)
+    low = ee.Number(ee.Algorithms.If(no_value, 0, percents.get(low_key)))
+    high = ee.Number(ee.Algorithms.If(no_value, 1, percents.get(high_key)))
+    high = high.add(0.1e-13)
 
     return ee_image.unitScale(low, high).clamp(0, 1).float()
 
@@ -315,6 +354,17 @@ def quintiles(
 
     quintiles_names = ee.List(["p20", "p40", "p60", "p80"]).map(
         lambda quintile_name: band_name.cat("_").cat(ee.String(quintile_name))
+    )
+
+    # Without data in the AOI the percentiles are null, and a null threshold
+    # fails: any threshold will do, as the classes stay masked.
+    no_data = ee.Algorithms.IsEqual(quintiles_dict.get(quintiles_names.get(0)), None)
+    quintiles_dict = ee.Dictionary(
+        ee.Algorithms.If(
+            no_data,
+            ee.Dictionary.fromLists(quintiles_names, [0, 0, 0, 0]),
+            quintiles_dict,
+        )
     )
 
     low = ee.Number(quintiles_dict.get(quintiles_names.get(0)))

@@ -1,12 +1,10 @@
-from pathlib import Path
+import logging
 import traceback
-from typing import Union
+from pathlib import Path
 
 import ipyvuetify as v
 from ipywidgets import DOMWidget
 from ipywidgets.widgets.widget import widget_serialization
-from component.widget.constraint_dialog import ConstraintDialog
-from component.widget.preview_map_dialog import PreviewMapDialog
 from sepal_ui.scripts import decorator as sd
 from sepal_ui.scripts.gee_interface import GEEInterface
 from sepal_ui.scripts.gee_task import GEETask
@@ -25,9 +23,9 @@ from component.scripts.validation import (
     validate_constraint_values,
 )
 from component.widget.alert_state import Alert
+from component.widget.constraint_dialog import ConstraintDialog
 from component.widget.constraint_widget import ConstraintWidget
-
-import logging
+from component.widget.preview_map_dialog import PreviewMapDialog
 
 logger = logging.getLogger("SEPLAN")
 
@@ -42,6 +40,9 @@ class ConstraintRow(v.VuetifyTemplate):
     layer_unit = Unicode("").tag(sync=True)
     is_loading = Bool(False).tag(sync=True)
     has_error = Bool(False).tag(sync=True)
+    required = Bool(False).tag(sync=True)
+    required_label = Unicode(cm.constraint.table.required).tag(sync=True)
+    required_tooltip = Unicode(cm.constraint.table.required_tooltip).tag(sync=True)
 
     constraint_widget = List(Instance(DOMWidget), default_value=[]).tag(
         sync=True, **widget_serialization
@@ -73,6 +74,7 @@ class ConstraintRow(v.VuetifyTemplate):
 
         # Set layer ID first
         self.layer_id = layer_id
+        self.required = layer_id in cp.mandatory_layers["constraint"]
 
         # Get model data
         self.get_model_data()
@@ -403,7 +405,6 @@ class ConstraintRow(v.VuetifyTemplate):
 
         def limits_error_callback(task):
             """Callback when limits computation fails."""
-
             # Extract error message from task
             error_msg = extract_task_error(task)
             logger.error(f"Failed to get limits for {self.layer_id}: {error_msg}")

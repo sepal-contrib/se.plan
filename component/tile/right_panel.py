@@ -3,10 +3,10 @@ from sepal_ui.solara.components.admin import AdminButton
 
 from component.model.recipe import Recipe
 from component.tile.dashboard_components import (
+    CompareComponent,
+    DashboardComputeComponent,
     DashboardDialog,
     DownloadComponent,
-    DashboardComputeComponent,
-    CompareComponent,
     MapComputeComponent,
     MapDownloadComponent,
 )
@@ -58,26 +58,6 @@ def get_right_panel_content(
     map_download_component = MapDownloadComponent(recipe=recipe, alert=shared_alert)
 
     recipe_header = RecipeHeader(recipe=recipe, alert=shared_alert)
-
-    # Buttons that require a valid LMIC AOI. Disabled while
-    # ``recipe.seplan_aoi.aoi_lmic_valid`` is False so the user can't kick
-    # off compute/export against an out-of-scope AOI.
-    lmic_gated_buttons = [
-        map_compute_component.btn_compute,
-        map_download_component.btn_download,
-        download_component.btn_download,
-        dashboard_compute_component.btn_dashboard,
-        dashboard_compute_component.btn_view_dashboard,
-        compare_component.btn_compare,
-    ]
-
-    def _sync_lmic_gate(*_):
-        disabled = not recipe.seplan_aoi.aoi_lmic_valid
-        for btn in lmic_gated_buttons:
-            btn.disabled = disabled
-
-    recipe.seplan_aoi.observe(_sync_lmic_gate, "aoi_lmic_valid")
-    _sync_lmic_gate()
 
     # Right panel configuration
     config = {

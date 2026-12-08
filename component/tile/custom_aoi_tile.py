@@ -65,8 +65,7 @@ class AoiView(sw.Layout):
         the GEE event loop and would deadlock on a sync ``get_info`` call).
 
         Writes the verdict to ``seplan_aoi.aoi_lmic_valid`` and bumps
-        ``aoi_lmic_checked`` so dialog-close gating and right-panel
-        action-blocking can react.
+        ``aoi_lmic_checked`` so the dialog-close gating can react.
         """
         seplan_aoi = self.seplan_aoi  # SeplanAoi wrapper
         # Reset the soft-warning flag; only the partial / unverifiable verdicts
@@ -98,7 +97,7 @@ class AoiView(sw.Layout):
 
         # Non-admin (DRAW / SHAPE / ASSET) — flip valid=False optimistically
         # while the async GEE check runs. This blocks the dialog auto-close
-        # and the right-panel actions until a verdict lands; on success we
+        # until a verdict lands; on success we
         # set valid=True before bumping ``aoi_lmic_checked`` so the close
         # observer sees the right value.
         seplan_aoi.aoi_lmic_valid = False
@@ -130,9 +129,9 @@ class AoiView(sw.Layout):
 
         Computes the fraction of the AOI that falls on LMIC land and grades it:
         ``>= cp.MIN_LMIC_COVERAGE`` passes cleanly; a smaller but non-zero share
-        is allowed with a warning (``aoi_lmic_warning``); a zero share is
-        blocked. This replaces an earlier ``bitwiseAnd`` test that required
-        *every* pixel to be LMIC — at 1 km a handful of coastline pixels (e.g.
+        is allowed with a warning (``aoi_lmic_warning``); a zero share gets the
+        out-of-scope warning. This replaces an earlier ``bitwiseAnd`` test that
+        required *every* pixel to be LMIC — at 1 km a handful of coastline pixels (e.g.
         ~10 of ~1.9M for Indonesia, 99.999% LMIC) collapsed the AND to 0 and
         falsely flagged whole LMIC countries as out of scope.
 
@@ -173,13 +172,13 @@ class AoiView(sw.Layout):
         ``frac`` is the share (0..1) of the AOI that falls on LMIC land:
         ``>= cp.MIN_LMIC_COVERAGE`` passes cleanly; a smaller non-zero share is
         allowed but warned (``aoi_lmic_warning`` keeps the step dialog open so
-        the notice is read); zero/None is blocked as fully out of scope.
+        the notice is read); zero/None gets the out-of-scope warning.
         Pure-Python and synchronous so it can be unit-tested without GEE.
         """
         seplan_aoi = self.seplan_aoi
         frac = frac or 0.0
         if frac <= 0:
-            # entirely out of scope → hard block.
+            # entirely out of scope → warn; the default layers have no data here.
             self.view.alert.add_msg(cm.aoi.not_lmic, "warning")
             seplan_aoi.aoi_lmic_valid = False
             seplan_aoi.aoi_lmic_warning = False

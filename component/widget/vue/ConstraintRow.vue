@@ -25,16 +25,25 @@
           <v-icon small>mdi-map</v-icon>
         </v-btn>
         
-        <!-- Delete button (always enabled to allow cancellation) -->
-        <v-btn
-          icon
-          small
-          @click="handleDelete"
-          class="mr-1 delete-btn"
-          :class="{ 'delete-btn--loading': is_loading }"
-        >
-          <v-icon small>mdi-close</v-icon>
-        </v-btn>
+        <!-- Delete button (enabled while loading to allow cancellation) -->
+        <!-- A disabled button gets no mouse events: the span shows the tooltip -->
+        <v-tooltip bottom max-width="320" :disabled="!required">
+          <template v-slot:activator="{ on, attrs }">
+            <span class="d-inline-block" v-bind="attrs" v-on="on">
+              <v-btn
+                icon
+                small
+                :disabled="required"
+                @click="handleDelete"
+                class="mr-1 delete-btn"
+                :class="{ 'delete-btn--loading': is_loading }"
+              >
+                <v-icon small>mdi-close</v-icon>
+              </v-btn>
+            </span>
+          </template>
+          <span>{{ required_tooltip }}</span>
+        </v-tooltip>
         
         <!-- Circular progress indicator -->
         <v-progress-circular
@@ -67,6 +76,14 @@
     <td class="pa-2 constraint-name-col">
       <span class="text-body-2">{{ layer_name }}</span>
       <span v-if="layer_unit" class="text-caption text--secondary"> ({{ layer_unit }})</span>
+      <v-tooltip v-if="required" bottom max-width="320">
+        <template v-slot:activator="{ on, attrs }">
+          <v-chip x-small label outlined color="primary" class="ml-2" v-bind="attrs" v-on="on">
+            {{ required_label }}
+          </v-chip>
+        </template>
+        <span>{{ required_tooltip }}</span>
+      </v-tooltip>
     </td>
     
     <!-- Widget column -->
@@ -106,6 +123,18 @@ export default {
       type: Boolean,
       default: false
     },
+    required: {
+      type: Boolean,
+      default: false
+    },
+    required_label: {
+      type: String,
+      default: ""
+    },
+    required_tooltip: {
+      type: String,
+      default: ""
+    },
     error_message: {
       type: String,
       default: ""
@@ -143,7 +172,9 @@ export default {
     },
     
     handleDelete() {
-      this.on_delete(this.layer_id);
+      if (!this.required) {
+        this.on_delete(this.layer_id);
+      }
     }
   }
 };

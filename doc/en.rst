@@ -88,7 +88,7 @@ Forest restoration incurs two broad categories of costs, **opportunity cost** an
 Benefit–cost ratio
 ^^^^^^^^^^^^^^^^^^
 
-**se.plan** calculates an approximate benefit–cost ratio for each site by dividing the restoration value index by the restoration cost and converting the resulting number to a scale from 1 (small ratio) to 5 (large ratio). Sites with a higher ratio are the ones that the tool predicts are more suitable for restoration, subject to additional investigation that draws on other information users have on the sites (see :ref:`seplan-appendix-d` for more information on the generation and interpretation of this ratio). 
+**se.plan** calculates an approximate benefit–cost ratio for each site by dividing the restoration value index by the restoration cost and converting the resulting number to a scale from 1 (small ratio) to 5 (large ratio). If the user removes all the cost layers, the tool uses the restoration value index alone. Sites with a higher ratio are the ones that the tool predicts are more suitable for restoration, subject to additional investigation that draws on other information users have on the sites (see :ref:`seplan-appendix-d` for more information on the generation and interpretation of this ratio). 
 
 A key limitation is that the ratio does not account for interdependencies across sites related to either benefits, such as the impact of habitat scale on species extinction risk, or costs, such as scale economies in planting trees. This limitation stems from the tool’s treatment of each potential restoration site as an independent restoration planning unit.
 
@@ -193,7 +193,7 @@ After selecting the desired area, select the :code:`Select these inputs` button;
 
 .. attention::
 
-    As described in the first section of this article, the layers provided in this application cover the 139 countries defined as LMICs by the World Bank. If the selected AOI is out of these boundaries, the provided layers cannot be used to compute the **Index**. A warning message will remind the user that every used layer will thus need to be replaced by a custom one that will cover the missing area.
+    As described in the first section of this article, the layers provided in this application cover the 139 countries defined as LMICs by the World Bank. If the selected AOI is outside these countries, a warning message tells you so. You can still compute the **Index**: replace each layer that has no data in your AOI with a custom layer. Before each computation, **se.plan** checks the layer *Current tree cover less than potential* over the AOI, and every benefit and cost layer over the potential restoration sites. If one of them has no data there, the computation stops and the message names the layer. The computation also stops if no site has data in every benefit and cost layer. Where a layer covers only part of the sites, the map shows the sites without data as **No data**, and a warning names each layer that has no data on most of the sites.
 
     .. image:: https://raw.githubusercontent.com/12rambau/restoration_planning_module/master/doc/img/out_of_lmic_selection.png
         :alt: Out of LMIC AOI
@@ -294,6 +294,8 @@ Select costs
 ************
 
 Users can customize the layers that will be used as **Costs** in the weighted sum approach by going to the third tab of the questionnaire pane (**Costs**) and selecting the :icon:`fa-solid fa-pencil` to open the modification dialog interface (the editing pop-up pane is the same as the one presented in the previous section).
+
+Costs are optional. You can remove a cost layer, for example when it has no data in your AOI and you do not have a replacement. Without a cost layer, every site has the same cost, so the **Restoration suitability index** ranks the sites by their benefits only.
 
 .. image:: https://raw.githubusercontent.com/12rambau/restoration_planning_module/master/doc/img/costs.png
     :alt: indicators
@@ -839,7 +841,7 @@ The tool also includes numerical estimates of restoration cost, defined as the s
 
 	Benefit\_cost\_ratio = Restoration\_value\_index / Restoration\_cost.
 
-The benefit-cost ratio in **se.plan** is approximate in several ways. In particular, the tool does not value potential restoration benefits in monetary terms, and it does not calculate the discounted sum of benefits over a multi-year time period that extends into the future; however, **se.plan's** cost estimates account for the future to a greater degree (see :ref:`seplan-appendix-e`). As a final step, the tool converts the benefit–cost ratio across all potential restoration sites in the user’s AOI to a scale from 1 (low) to 5 (high), reporting this value as the **Restoration suitability index** on the map and dashboard. The 3rd and 97th percentiles of the ratio over these sites, on the tool’s 1 km grid, set the low and high ends of the scale. The constraints selected by the user are applied after this step, so the score of a site does not change when the user adds or removes a constraint.
+The benefit-cost ratio in **se.plan** is approximate in several ways. In particular, the tool does not value potential restoration benefits in monetary terms, and it does not calculate the discounted sum of benefits over a multi-year time period that extends into the future; however, **se.plan's** cost estimates account for the future to a greater degree (see :ref:`seplan-appendix-e`). As a final step, the tool converts the benefit–cost ratio across all potential restoration sites in the user’s AOI to a scale from 1 (low) to 5 (high), reporting this value as the **Restoration suitability index** on the map and dashboard. The 3rd and 97th percentiles of the ratio over these sites, on the tool’s 1 km grid, set the low and high ends of the scale. A site with a total cost of 0 or less (restoration that pays for itself) has no meaningful ratio: it does not count in these percentiles, and it gets the top class, where such sites are ranked by their benefits. The constraints selected by the user are applied after this step, so the score of a site does not change when the user adds or removes a constraint.
 
 As noted above, **se.plan** includes two indicators for benefits :math:`B_1` (biodiversity conservation) and :math:`B_3` (local livelihoods). For :math:`B_1`, the two indicators are the **Biodiversity intactness index** and **Number of endangered species** (denote these two indicators by :math:`B_1a` and :math:`B_1b`). The tool converts each of these indicators to a 1–5 scale and then calculates the **Overall biodiversity benefit**, :math:`B_1`, as their simple average:
 
@@ -953,7 +955,7 @@ Potential constraint
 
 .. attention::
 
-    This contraint is hard-coded in the tool; the user cannot customize it. It covers the entire world, meaning that it will not mask all of your analysis if **se.plan** is run outside of the LMIC.
+    This constraint is required: the constraint table marks it **Required**, and you cannot remove it. The 1–5 scale of the index is set over the land it keeps. You can replace its layer with your own map (:icon:`fa-solid fa-pencil`). The default layer covers the entire world, meaning that it will not mask all of your analysis if **se.plan** is run outside of the LMIC.
 
 .. list-table::
     :header-rows: 1

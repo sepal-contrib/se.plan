@@ -122,3 +122,16 @@ def test_cost_layer_preview_shows_zero_values():
     CostRow.on_show_map.__wrapped__(row)
 
     assert _value_at(shown["image"], 0.5) == 0
+
+
+async def test_preview_range_of_a_layer_without_data_falls_back_to_0_1():
+    from component.widget.preview_map_dialog import PreviewMapDialog
+
+    async def get_info_async(_):
+        return {"b1_max": None, "b1_min": None}
+
+    dialog = SimpleNamespace(
+        gee_interface=SimpleNamespace(get_info_async=get_info_async)
+    )
+
+    assert await PreviewMapDialog.get_min_max(dialog, ee.Image(1), AOI) == (0, 1)

@@ -1,4 +1,5 @@
 import ee
+import ipyvuetify as v
 import pandas as pd
 from sepal_ui import sepalwidgets as sw
 from sepal_ui.scripts import decorator as sd
@@ -48,7 +49,7 @@ class BenefitRow(sw.Html):
         self.delete_btn = cw.TableIcon(icon("close"), self.layer_id)
         self.show_map_btn = cw.TableIcon(icon("map"), self.layer_id)
         self.edit_btn.class_list.add("mr-2")
-        self.delete_btn.class_list.add("mr-2")
+        self.show_map_btn.class_list.add("mr-2")
 
         self.delete_btn.on_event("click", self.on_delete)
         self.edit_btn.on_event("click", self.on_edit)
@@ -90,7 +91,7 @@ class BenefitRow(sw.Html):
             sw.Html(
                 tag="td", children=[self.edit_btn, self.show_map_btn, self.delete_btn]
             ),
-            sw.Html(tag="td", children=[cm.subtheme[self.theme]]),
+            sw.Html(tag="td", children=[benefit_tag(self.theme)]),
             sw.Html(tag="td", children=[self.name]),
             *[sw.Html(tag="td", children=[e]) for e in self.check_list],
         ]
@@ -157,3 +158,14 @@ class BenefitRow(sw.Html):
         # clean any previous errors
         self.dialog.w_alert.reset()
         self.dialog.open_dialog(type_="edit")
+
+
+def benefit_tag(theme: str) -> v.Chip:
+    """Coloured tag of a benefit group: indicators with the same tag are computed together."""
+    return v.Chip(
+        small=True,
+        label=True,
+        dark=True,
+        color=cp.benefit_theme_colors.get(theme, "#757575"),
+        children=[cm.subtheme[theme]],
+    )

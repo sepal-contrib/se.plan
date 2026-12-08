@@ -76,3 +76,12 @@ def test_benefit_preview_shows_zero_values():
     BenefitRow.on_show_map.__wrapped__(row)
 
     assert _value_at(shown["image"], 0.5) == 0
+
+
+def test_benefit_without_data_in_the_aoi_stays_empty():
+    # e.g. a default layer outside the LMIC countries: its percentiles are null
+    elsewhere = STEPS.clip(ee.Geometry.Rectangle([50, 50, 51, 51]))
+
+    classes = quintiles(elsewhere, AOI)
+
+    assert _value_at(classes, 0.5) is None

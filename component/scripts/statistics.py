@@ -1,10 +1,11 @@
 import asyncio
 import logging
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 import ee
 from sepal_ui.scripts.gee_interface import GEEInterface
 
+from component.message import cm
 from component.model.recipe import Recipe
 from component.scripts.aoi_geometry import _aoi_bbox
 from component.scripts.seplan import reduce_constraints
@@ -26,6 +27,10 @@ NO_DATA_SCALE_M = 1000
 """Scale (in meters) of the per-layer no-data shares: the method's ~1 km grid
 is precise enough for a share, at a hundredth of the 100 m cost."""
 
+CONFIRM_MAX_PIXELS = 1e9
+"""Pixel budget of the 100 m check that confirms a stop: past it (areas over
+about 10 million km²), Earth Engine coarsens the grid."""
+
 
 def _reduce_region_aoi(image: ee.Image, aoi, **reduce_kwargs) -> ee.Dictionary:
     """``reduceRegion`` over an AOI without dissolving it.
@@ -43,7 +48,9 @@ def is_main_aoi(main_aoi_name, aoi_name) -> bool:
 
 
 async def get_summary_statistics_async(
-    gee_interface: GEEInterface, recipe: Recipe
+    gee_interface: GEEInterface,
+    recipe: Recipe,
+    on_warning: Optional[Callable[[str], None]] = None,
 ) -> RecipeStatsDict:
     """Returns summary statistics using seplan inputs with automatic fallback.
 
@@ -56,8 +63,17 @@ async def get_summary_statistics_async(
     Args:
         gee_interface: The GEE interface for async operations
         recipe: The recipe to compute statistics for
+        on_warning: receives the coverage warning, if any
 
     """
+    # Without a saved recipe, the computing functions give the error. Build the
+    # index first so that its validation errors come before the coverage check.
+    if recipe and recipe.recipe_session_path:
+        recipe.seplan.get_constraint_index()
+        warning = await check_coverage_async(gee_interface, recipe.seplan)
+        if warning and on_warning:
+            on_warning(warning)
+
     try:
         return await _get_summary_statistics_sequential(gee_interface, recipe)
     except Exception as e:
@@ -421,6 +437,141 @@ def get_layers_no_data(
             for i, (_, layer_id, name) in enumerate(layers)
         }
     )
+
+
+SPARSE_COVERAGE = 0.5
+"""A benefit or cost layer with data on a smaller share of the sites gets a warning."""
+
+
+def get_layers_coverage(
+    layers: List[Tuple[ee.Image, str, str]],
+    aoi,
+    sites: Optional[ee.Image],
+    scale: int = NO_DATA_SCALE_M,
+    max_pixels: float = 1e7,
+) -> ee.Dictionary:
+    """Share (0-1) of the AOI's restoration sites where the layers have data.
+
+    ``layers`` maps each layer id to its share, ``all`` is the share where every
+    layer has data. The shares are null when the AOI has no restoration site.
+    Without ``sites``, the whole AOI counts. Cells outside a layer's footprint
+    count as no data.
+    """
+    if not layers:
+        return ee.Dictionary({"layers": {}})
+
+    flags = ee.Image.cat(
+        [
+            image.select(0).mask().gt(0).rename(f"b{i}")
+            for i, (image, _, _) in enumerate(layers)
+        ]
+    )
+    flags = flags.addBands(flags.reduce(ee.Reducer.min()).rename("all"))
+    if sites is not None:
+        flags = flags.updateMask(sites)
+
+    # A share is precise enough on a coarser grid: bestEffort keeps large
+    # areas fast.
+    shares = _reduce_region_aoi(
+        flags,
+        aoi,
+        reducer=ee.Reducer.mean(),
+        scale=scale,
+        bestEffort=True,
+        maxPixels=max_pixels,
+    )
+
+    return ee.Dictionary(
+        {
+            "layers": {
+                layer_id: shares.get(f"b{i}")
+                for i, (_, layer_id, _) in enumerate(layers)
+            },
+            "all": shares.get("all"),
+        }
+    )
+
+
+def _has_zero_coverage(coverage: dict) -> bool:
+    """Whether a coverage result would stop the computation."""
+    shares = [
+        *coverage["sites"]["layers"].values(),
+        *coverage["index"]["layers"].values(),
+        coverage["index"].get("all"),
+    ]
+    return any(share == 0 for share in shares)
+
+
+async def check_coverage_async(gee_interface: GEEInterface, seplan) -> Optional[str]:
+    """Stop when the index would be empty, warn when it would be mostly empty.
+
+    One benefit or cost without data masks the index on every site. Benefits and
+    costs are checked on the restoration sites; the layers that set the sites
+    are checked on the whole AOI.
+
+    Returns:
+        A warning naming the benefit and cost layers without data on most sites,
+        or None.
+
+    Raises:
+        ValueError: when the sites layer has no data over the AOI, when a
+            benefit or cost layer has no data on the sites, or when no site has
+            data in every benefit and cost layer.
+    """
+    aoi = seplan.aoi_model.feature_collection
+    if not aoi:
+        raise ValueError(cm.map.error.no_aoi)
+
+    sites_layers = seplan.get_sites_layers()
+    index_layers = seplan.get_index_layers()
+    if not sites_layers and not index_layers:
+        return None
+
+    def request(scale: int, max_pixels: float):
+        return gee_interface.get_info_async(
+            ee.Dictionary(
+                {
+                    "sites": get_layers_coverage(
+                        sites_layers, aoi, None, scale, max_pixels
+                    ),
+                    "index": get_layers_coverage(
+                        index_layers,
+                        aoi,
+                        seplan.get_restoration_sites(),
+                        scale,
+                        max_pixels,
+                    ),
+                }
+            )
+        )
+
+    coverage = await request(NO_DATA_SCALE_M, 1e7)
+    if _has_zero_coverage(coverage):
+        # Data thinner than the coarse grid can fall between its cell centres:
+        # confirm a stop on the grid of the statistics.
+        coverage = await request(STATS_SCALE_M, CONFIRM_MAX_PIXELS)
+
+    sites_shares = coverage["sites"]["layers"]
+    empty = [n for _, i, n in sites_layers if sites_shares.get(i) == 0]
+    if empty:
+        raise ValueError(cm.compute.error.no_sites_coverage.format(", ".join(empty)))
+
+    shares = coverage["index"]["layers"]
+    empty = [n for _, i, n in index_layers if shares.get(i) == 0]
+    if empty:
+        raise ValueError(cm.compute.error.no_coverage.format(", ".join(empty)))
+
+    if coverage["index"].get("all") == 0:
+        raise ValueError(cm.compute.error.no_common_coverage)
+
+    sparse = [
+        f"{name} ({round(100 * (1 - shares[layer_id]))}%)"
+        for _, layer_id, name in index_layers
+        if shares.get(layer_id) is not None and shares[layer_id] < SPARSE_COVERAGE
+    ]
+    if sparse:
+        return cm.compute.warning.sparse_coverage.format(", ".join(sparse))
+    return None
 
 
 def get_image_stats(image, mask, geom):

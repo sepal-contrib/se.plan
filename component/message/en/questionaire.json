@@ -15,7 +15,7 @@
         "table": {
             "header": {
                 "action": "Action",
-                "theme": "Benefit",
+                "theme": "Benefit *",
                 "indicator": "Indicator",
                 "no_importance": "No importance",
                 "low_importance": "Low importance",
@@ -23,8 +23,7 @@
                 "important": "Important",
                 "very_important": "Very important"
             },
-            "weight_note_title": "Weights apply per benefit",
-            "weight_note": "A benefit's weight is the average of its indicators' weights, and its indicators count equally. A weight of 0 does not remove an indicator: delete it to remove it."
+            "group_note": "Indicators with the same tag form one benefit: their classes and weights are averaged, so a weight of 0 does not remove an indicator."
         }
     },
     "constraint": {
@@ -51,7 +50,9 @@
                 "action": "Action",
                 "name": "Name",
                 "parameter": "Parameters"
-            }
+            },
+            "required": "Required",
+            "required_tooltip": "The 1–5 scale is set over the land this layer keeps. Replace it with your own map if you have a better one."
         },
         "widget" : {
             "binary" : {
@@ -85,8 +86,11 @@
             "header": {
                 "action": "Action",
                 "indicator": "Indicator"
-            }
-        }
+            },
+            "optional_note": "Costs are optional: without a cost layer, the index ranks the land by benefits only."
+        },
+        "no_layer": "There is no cost layer, so the index ranks the land by benefits only.",
+        "no_layer_in": "These scenarios have no cost layer, so their index ranks the land by benefits only: {}."
     },
     "dialog" : {
         "btn" : {
@@ -101,7 +105,7 @@
             "last_layer" : "At least one layer is required",
             "no_aoi": "To create new constraints you need to select an area of interest first",
             "no_aoi_on_map" : "To visualize layers you need to select an area of interest first",
-            "no_limits" : "The selected dataset has a spatial resolution too coarse to be used in the area of interest selected. Please select a dataset with higher spatial resolution."
+            "no_limits" : "This layer has no data in the area of interest, or its resolution is too coarse for the area. Replace it with a layer that covers the area, or remove it."
         },
         "map" : {
             "close" : "Close"

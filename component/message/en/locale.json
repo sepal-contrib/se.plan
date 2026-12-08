@@ -28,7 +28,12 @@
 		"btn": "Compute the restoration map",
 		"default_label": "default",
 		"error": {
-			"missing_priority": "The layer {} is completely masked on your AOI. If you cannot provide a custom one, please set it to 0 in your priority questionnaire."
+			"no_coverage": "These layers have no data on the potential restoration sites of the area of interest: {}. Replace each one with a layer that covers these sites, or remove it from the recipe.",
+			"no_sites_coverage": "The layer {} has no data over the area of interest, so the area has no potential restoration site. Replace it with a layer that covers the area.",
+			"no_common_coverage": "No potential restoration site has data in every benefit and cost layer, so no site can be scored. Check where each layer has data, then replace or remove the layers that do not cover the same sites."
+		},
+		"warning": {
+			"sparse_coverage": "These layers have no data on most of the potential restoration sites: {}. The map shows these sites as No data. To score them, replace these layers with layers that cover the area, or remove them."
 		}
 	},
 	"constraints": {
@@ -45,7 +50,7 @@
 		}
 	},
 	"aoi": {
-		"not_lmic": "The country you are about to use is out of the scope of the provided layers. Please note that you'll need to customize all the layers before computing the restauration suitability index. Refer to the documentation for more information",
+		"not_lmic": "Your area of interest is outside the 139 low- and middle-income countries that the default layers cover. Replace the layers that have no data in this area with your own layers. Before computing, se.plan names the layers that have no data in the area, or data on only a small part of it. Refer to the documentation for more information",
 		"partial_lmic": "Only {}% of your area of interest falls within a low- or middle-income country covered by the default layers. You can continue, but the default layers may not be appropriate outside that area — consider customizing them before computing the restoration suitability index. Refer to the documentation for more information",
 		"lmic_check_failed": "We couldn't verify whether your area of interest is within the scope of the provided layers (the coverage check failed). You can continue, but results may be unreliable; re-select the area to run the check again",
 		"aoi_title" : "Area of interest selection"

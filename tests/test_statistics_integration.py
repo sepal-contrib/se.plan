@@ -70,6 +70,7 @@ def mock_recipe(simple_test_image, test_feature_collection):
 
     aoi_model = Mock()
     seplan.aoi_model = aoi_model
+    aoi_model.feature_collection = test_feature_collection
 
     main_features = {
         "Test AOI": {"ee_feature": test_feature_collection, "color": "#FF0000"}
@@ -94,6 +95,10 @@ def mock_recipe(simple_test_image, test_feature_collection):
     seplan.get_no_data_layers.return_value = [
         (scaled_image, "benefit_1", "Elevation Benefit 1")
     ]
+    seplan.get_index_layers.return_value = [
+        (scaled_image, "benefit_1", "Elevation Benefit 1")
+    ]
+    seplan.get_sites_layers.return_value = []
 
     return recipe
 

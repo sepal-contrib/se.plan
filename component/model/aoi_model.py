@@ -436,11 +436,11 @@ class SeplanAoi(model.Model):
     """int: this trait will be updated every time the aoi_model is updated"""
 
     aoi_lmic_valid = Bool(True).tag(sync=True)
-    """bool: "may proceed" flag gating the right-panel actions. True when the
-    AOI is at least partially within the LMIC scope (majority or partial
-    coverage, or an unverifiable AOI); False only when the AOI is entirely
-    out of scope. Defaults True so a fresh app (no AOI yet) doesn't disable
-    the right-panel actions pre-emptively. Updated by
+    """bool: False when the AOI is entirely outside the LMIC scope of the
+    default layers. It only keeps the AOI step dialog open so the user reads
+    the warning: computing stays possible with custom layers, and a layer
+    without data stops the computation (``statistics.check_coverage_async``).
+    True for majority or partial coverage, or an unverifiable AOI. Updated by
     ``custom_aoi_tile.AoiView._check_lmic`` after each AOI change."""
 
     aoi_lmic_warning = Bool(False).tag(sync=True)

@@ -4,6 +4,7 @@ import ipyvuetify as v
 from sepal_ui.scripts import decorator as sd
 
 from component.frontend.icons import icon
+from component.message import cm
 from component.scripts.seplan import Seplan, reduce_constraints
 from component.widget.alert_state import Alert
 from component.widget.buttons import IconBtn
@@ -48,6 +49,9 @@ class PreviewThemeBtn(v.Flex):
             name = "Constraint"
 
         elif self.type_ == "cost":
+
+            if not self.seplan.get_costs_list():
+                raise Exception(cm.cost.no_layer)
 
             # same sum as the index: a cost layer without data leaves a gap
             layer = self.seplan.get_total_cost()
