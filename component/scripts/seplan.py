@@ -57,7 +57,8 @@ class Seplan:
     def get_benefit_cost_index(self, clip: bool = True) -> ee.Image:
         """Build the benefit/cost ratio, or the benefits alone without a cost layer."""
         aoi = self.aoi_model.feature_collection
-        index = self.get_benefit_index(clip=clip)
+        benefit = self.get_benefit_index(clip=clip)
+        index = benefit
         region = self.get_restoration_sites()
 
         # Without a cost layer every cell costs the same: the benefits rank the land.
@@ -65,8 +66,8 @@ class Seplan:
         if self.get_costs_list():
             cost = self.get_total_cost()
             # EE gives x/0 = 0, but a free site (or one where restoration pays)
-            # has the best ratio: it takes the top of the scale and stays out
-            # of the percentiles.
+            # has the best ratio: it stays out of the percentiles and takes the
+            # top class, ranked inside it by its benefits.
             free = cost.lte(0)
             paid = cost.gt(0).selfMask()
             region = paid if region is None else paid.updateMask(region)
@@ -74,7 +75,10 @@ class Seplan:
 
         index = _percentile(index, aoi, region_mask=region)
         if free is not None:
-            index = index.where(free, 1)
+            # The benefit index is a weighted mean of classes 1-5, and 0.875
+            # is where the dashboard's rounding starts class 5 (4.5 on 1-5).
+            top_class = benefit.unitScale(1, 5).multiply(0.125).add(0.875)
+            index = index.where(free, top_class)
 
         return index.clip(aoi) if clip is True else index
 

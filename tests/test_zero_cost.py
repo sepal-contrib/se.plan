@@ -1,4 +1,7 @@
-"""A site with a total cost of 0 has the best ratio, and it does not set the scale."""
+"""A site with a total cost of 0 has the best ratio, and it does not set the scale.
+
+Free sites take the top class, ranked inside it by their benefits.
+"""
 
 from types import SimpleNamespace
 
@@ -21,6 +24,11 @@ def _value_at(image: ee.Image, lon: float):
     )
 
 
+def _class_at(index: ee.Image, lon: float):
+    """The dashboard class: the 1-5 value rounded, as in the statistics."""
+    return _value_at(index.multiply(4).add(1).round(), lon)
+
+
 def _index(benefit: ee.Image, cost: ee.Image, sites=None) -> ee.Image:
     costs = SimpleNamespace(assets=[cost], ids=["cost"], names=["Cost"])
     seplan = Seplan(
@@ -32,10 +40,24 @@ def _index(benefit: ee.Image, cost: ee.Image, sites=None) -> ee.Image:
     return seplan.get_benefit_cost_index(clip=False)
 
 
-def test_free_site_gets_the_top_of_the_scale():
+def test_free_site_gets_the_top_class():
     index = _index(LONGITUDE.add(1), FREE_WEST)
 
-    assert _value_at(index, 0.2) == 1
+    assert _class_at(index, 0.2) == 5
+
+
+def test_free_sites_are_ranked_by_their_benefits():
+    index = _index(LONGITUDE.add(1), FREE_WEST)
+
+    assert _value_at(index, 0.4) > _value_at(index, 0.1)
+
+
+def test_free_site_with_the_lowest_benefit_stays_in_the_top_class():
+    benefit = ee.Image(1).where(FREE_WEST, LONGITUDE.add(1))
+
+    index = _index(benefit, FREE_WEST)
+
+    assert _class_at(index, 0.2) == 5
 
 
 def test_free_sites_do_not_set_the_scale():
@@ -59,7 +81,7 @@ def test_site_where_restoration_pays_gets_the_top_of_the_scale():
 
     index = _index(LONGITUDE.add(1), paying_west)
 
-    assert _value_at(index, 0.2) == 1
+    assert _class_at(index, 0.2) == 5
 
 
 def test_free_sites_stay_out_of_the_scale_on_restoration_sites():
@@ -68,5 +90,5 @@ def test_free_sites_stay_out_of_the_scale_on_restoration_sites():
 
     index = _index(LONGITUDE.add(1), FREE_WEST, sites)
 
-    assert _value_at(index, 0.4) == 1
+    assert _class_at(index, 0.4) == 5
     assert _value_at(index, 0.52) < 0.05
