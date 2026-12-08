@@ -1,3 +1,43 @@
+## 2.2.0 (2026-12-08)
+
+### Feat
+
+- rank free sites by their benefits inside the top class
+- tag the benefit group of each indicator
+- name the compared scenarios without cost layers
+- mark the tree-cover constraint as required
+- make cost layers optional
+- stop on layers without data instead of blocking areas outside LMIC
+- show the benefit weight note in the toolbar
+- show No data in benefit and cost previews
+- show land without data on the suitability map
+- report land without data in the dashboard
+
+### Fix
+
+- dim the row highlight of the layer tables in the dark theme
+- show the coverage warning in the dashboard, CSV export and comparison
+- confirm a coverage stop on the 100 m grid
+- dim the benefit tags and turn the toolbar notes into footnotes
+- preview layers without data in the area without errors
+- give sites where restoration pays the top of the scale
+- warn on layers without data on most sites
+- give sites with a total cost of 0 the top of the scale
+- preview the total cost the index divides by
+- show zero values in the benefit layer preview
+- compute no-data shares at 1 km and keep stats on their failure
+- show a recipe's error in scenario statistics
+- cover empty benefit list in the weight message, fit table columns
+- harden stretch fallback and benefit class mask
+- export benefit classes with 0 as the lowest class
+- read only layer themes in dashboard layer charts
+- stretch over the whole AOI when it has no restoration site
+- stop the index when all benefit weights are 0
+- keep land outside a partial constraint layer
+- score a benefit of 0 as the lowest class
+- stretch the suitability index on 1 km over restoration sites
+- explain per-benefit weights in the questionnaire
+
 ## 2.1.10 (2026-11-11)
 
 ### Fix
