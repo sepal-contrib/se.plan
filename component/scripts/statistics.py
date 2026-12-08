@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from typing import Dict, List, Optional, Tuple
+from typing import Callable, Dict, List, Optional, Tuple
 
 import ee
 from sepal_ui.scripts.gee_interface import GEEInterface
@@ -48,7 +48,9 @@ def is_main_aoi(main_aoi_name, aoi_name) -> bool:
 
 
 async def get_summary_statistics_async(
-    gee_interface: GEEInterface, recipe: Recipe
+    gee_interface: GEEInterface,
+    recipe: Recipe,
+    on_warning: Optional[Callable[[str], None]] = None,
 ) -> RecipeStatsDict:
     """Returns summary statistics using seplan inputs with automatic fallback.
 
@@ -61,13 +63,16 @@ async def get_summary_statistics_async(
     Args:
         gee_interface: The GEE interface for async operations
         recipe: The recipe to compute statistics for
+        on_warning: receives the coverage warning, if any
 
     """
     # Without a saved recipe, the computing functions give the error. Build the
     # index first so that its validation errors come before the coverage check.
     if recipe and recipe.recipe_session_path:
         recipe.seplan.get_constraint_index()
-        await check_coverage_async(gee_interface, recipe.seplan)
+        warning = await check_coverage_async(gee_interface, recipe.seplan)
+        if warning and on_warning:
+            on_warning(warning)
 
     try:
         return await _get_summary_statistics_sequential(gee_interface, recipe)

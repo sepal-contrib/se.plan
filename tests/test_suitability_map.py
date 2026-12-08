@@ -6,6 +6,7 @@ import ee
 
 from component import parameter as cp
 from component.scripts.seplan import add_no_data_class
+from component.widget.alert_state import Alert
 from component.widget.seplan_legend import suitability_legend
 
 LONGITUDE = ee.Image.pixelLonLat().select("longitude")
@@ -112,7 +113,8 @@ async def test_scenario_maps_draw_the_final_map_with_no_data(monkeypatch):
     dialog = SimpleNamespace(
         gee_interface=SimpleNamespace(
             get_map_id_async=get_map_id_async, get_info_async=get_info_async
-        )
+        ),
+        alert=Alert(),
     )
 
     await CompareScenariosDialog.get_maps(dialog, [recipe])

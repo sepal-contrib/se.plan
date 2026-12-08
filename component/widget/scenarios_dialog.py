@@ -247,12 +247,13 @@ class CompareScenariosDialog(BaseDialog):
     async def get_maps(self, recipes):
         """Get map IDs for the recipes asynchronously."""
         maps = [recipe.seplan.get_suitability_map() for recipe in recipes]
-        await asyncio.gather(
+        warnings = await asyncio.gather(
             *[
                 check_coverage_async(self.gee_interface, recipe.seplan)
                 for recipe in recipes
             ]
         )
+        show_scenario_warnings(self.alert, recipes, warnings)
 
         # Get map IDs for both recipes
         map_tasks = [
@@ -278,12 +279,18 @@ class CompareScenariosDialog(BaseDialog):
 
     async def get_all_summary_statistics(self, recipes):
         """Get summary statistics for all recipes asynchronously."""
+        warnings = [None] * len(recipes)
+
+        def warn(i):
+            return lambda warning: warnings.__setitem__(i, warning)
+
         tasks = [
-            get_summary_statistics_async(self.gee_interface, recipe)
-            for recipe in recipes
+            get_summary_statistics_async(self.gee_interface, recipe, warn(i))
+            for i, recipe in enumerate(recipes)
         ]
 
         results = await asyncio.gather(*tasks, return_exceptions=True)
+        show_scenario_warnings(self.alert, recipes, warnings)
 
         # set_results expects statistics only: surface the recipe's own message
         for result in results:
@@ -456,3 +463,17 @@ class ScenarioInputs(sw.Layout):
         tmp_recipe_paths[recipe_id][value_name] = value
 
         self.recipe_paths = tmp_recipe_paths
+
+
+def show_scenario_warnings(alert: Alert, recipes: List[Recipe], warnings) -> None:
+    """Show the coverage warning of each scenario, named after it."""
+    messages = [
+        f"{recipe.get_recipe_name()}: {warning}"
+        for recipe, warning in zip(recipes, warnings)
+        if warning
+    ]
+    for i, message in enumerate(messages):
+        if i == 0:
+            alert.add_msg(message, type_="warning")
+        else:
+            alert.append_msg(message, type_="warning")

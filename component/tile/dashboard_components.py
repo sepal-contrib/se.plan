@@ -225,6 +225,7 @@ class DownloadComponent(sw.Layout):
         self.recipe = recipe
         self.alert = alert
         self.summary_stats = None
+        self._warning = None
 
         self.btn_download = sw.TaskButton(
             cm.dashboard.toolbar.btn.download.title, small=True, block=True
@@ -238,14 +239,13 @@ class DownloadComponent(sw.Layout):
         """Configure the CSV export functionality."""
 
         def create_csv_task():
+            self._warning = None
+
             def callback(*_):
                 task = self.btn_download._task
                 if task:
                     self.summary_stats = task.result
-                    session_results_path = export_as_csv(self.summary_stats)
-                    self.alert.add_msg(
-                        f"File successfully saved in {session_results_path}", "success"
-                    )
+                    self._on_saved(export_as_csv(self.summary_stats))
 
             return self.gee_interface.create_task(
                 func=get_summary_statistics_async,
@@ -257,7 +257,20 @@ class DownloadComponent(sw.Layout):
         self.btn_download.configure(
             task_factory=create_csv_task,
             start_args=(self.gee_interface, self.recipe),
+            start_kwargs={"on_warning": self._show_warning},
         )
+
+    def _show_warning(self, warning: str):
+        self._warning = warning
+        self.alert.add_msg(warning, type_="warning")
+
+    def _on_saved(self, path):
+        message = f"File successfully saved in {path}"
+        if self._warning:
+            # keep the coverage warning above the confirmation
+            self.alert.append_msg(message, type_="warning")
+        else:
+            self.alert.add_msg(message, "success")
 
 
 class DashboardComputeComponent(sw.Layout):
@@ -324,6 +337,9 @@ class DashboardComputeComponent(sw.Layout):
         self.btn_dashboard.configure(
             task_factory=create_dashboard_task,
             start_args=(self.gee_interface, self.recipe),
+            start_kwargs={
+                "on_warning": lambda w: self.alert.add_msg(w, type_="warning")
+            },
         )
 
     def _open_existing_dashboard(self, *_):
