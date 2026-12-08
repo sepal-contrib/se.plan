@@ -25,6 +25,14 @@ logger = logging.getLogger("SEPLAN")
 __all__ = ["Table"]
 
 
+# Vuetify's dark row highlight (#616161) is far lighter than the #1e1e1e table.
+ROW_HOVER_CSS = """
+.theme--dark.v-data-table.seplan-layer-table tbody tr:hover:not(.v-data-table__expanded__content):not(.v-data-table__empty-wrapper) {
+    background: rgba(255, 255, 255, 0.08);
+}
+"""
+
+
 class Table(sw.Layout):
     aoi_model: Optional[SeplanAoi]
     """seplan custom aoi model. It is optional because this table is shared by the three 
@@ -100,6 +108,7 @@ class Table(sw.Layout):
         # create the table
         self.table = sw.SimpleTable(
             dense=False,
+            class_="seplan-layer-table",
             children=[
                 sw.Html(tag="thead", children=[headers]),
                 self.tbody,
@@ -111,6 +120,7 @@ class Table(sw.Layout):
             self.preview_map,
             self.toolbar,
             self.table,
+            sw.Html(tag="style", children=[ROW_HOVER_CSS]),
         ]
 
         # set rows everytime the feature collection is updated on aoitile
