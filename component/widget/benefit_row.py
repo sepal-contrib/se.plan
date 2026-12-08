@@ -1,4 +1,5 @@
 import ee
+import ipyvuetify as v
 import pandas as pd
 from sepal_ui import sepalwidgets as sw
 from sepal_ui.scripts import decorator as sd
@@ -90,7 +91,7 @@ class BenefitRow(sw.Html):
             sw.Html(
                 tag="td", children=[self.edit_btn, self.show_map_btn, self.delete_btn]
             ),
-            sw.Html(tag="td", children=[cm.subtheme[self.theme]]),
+            sw.Html(tag="td", children=[benefit_tag(self.theme)]),
             sw.Html(tag="td", children=[self.name]),
             *[sw.Html(tag="td", children=[e]) for e in self.check_list],
         ]
@@ -157,3 +158,21 @@ class BenefitRow(sw.Html):
         # clean any previous errors
         self.dialog.w_alert.reset()
         self.dialog.open_dialog(type_="edit")
+
+
+def benefit_tag(theme: str) -> v.Tooltip:
+    """Coloured tag of a benefit group: indicators with the same tag are computed together."""
+    chip = v.Chip(
+        small=True,
+        label=True,
+        dark=True,
+        color=cp.benefit_theme_colors.get(theme, "#757575"),
+        children=[cm.subtheme[theme]],
+        v_on="tooltip.on",
+    )
+    return v.Tooltip(
+        bottom=True,
+        max_width=320,
+        v_slots=[{"name": "activator", "variable": "tooltip", "children": chip}],
+        children=[cm.benefit.table.group_tooltip],
+    )

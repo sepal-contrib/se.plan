@@ -24,7 +24,8 @@
                 "very_important": "Very important"
             },
             "weight_note_title": "Weights apply per benefit",
-            "weight_note": "A benefit's weight is the average of its indicators' weights, and its indicators count equally. A weight of 0 does not remove an indicator: delete it to remove it."
+            "weight_note": "Indicators with the same tag form one benefit. A benefit's weight is the average of its indicators' weights, and its indicators count equally. A weight of 0 does not remove an indicator: delete it to remove it.",
+            "group_tooltip": "Indicators with this tag are computed together as one benefit: their classes are averaged, and so are their weights."
         }
     },
     "constraint": {

@@ -70,3 +70,12 @@ PLOT_COLORS = {
     "opportunity_cost": {"light": "#4CAF50", "dark": "#4CAF50"},
     "implementation_cost": {"light": "#2196F3", "dark": "#2196F3"},
 }
+
+benefit_theme_colors = {
+    "carbon_seq": "#455a64",
+    "local": "#e65100",
+    "wood": "#6d4c41",
+    "bii": "#2e7d32",
+    "custom": "#5e35b1",
+}
+"""Tag colour of each benefit group in the questionnaire (white text on it)."""
