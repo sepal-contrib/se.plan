@@ -1,3 +1,9 @@
+## 2.2.2 (2026-12-09)
+
+### Fix
+
+- require pysepal 3.8.5 for the asset list error fix
+
 ## 2.2.1 (2026-12-08)
 
 ### Fix
